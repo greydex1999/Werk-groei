@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Werk Groei</title>
+<meta name="theme-color" content="#0b0f17">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Werk Groei">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--bg:#0b0f17;--card:#151c2a;--card2:#1b2436;--text:#f2f5fa;--muted:#93a1b8;--accent:#4f8cff;--accent2:#22c58b;--warn:#ffb020;--danger:#ff5a6e;--border:#263148;--radius:16px}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+header{padding:calc(18px + env(safe-area-inset-top)) 18px 6px;max-width:640px;margin:0 auto}
+header h1{margin:0;font-size:26px;letter-spacing:-.5px}
+header p{margin:4px 0 0;color:var(--muted);font-size:14px}
+main{padding:12px 16px;max-width:640px;margin:0 auto}
+section.tab{display:none}
+section.tab.active{display:block;animation:fade .18s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:14px}
+.card h2{margin:0 0 10px;font-size:17px}
+.muted{color:var(--muted);font-size:13px;line-height:1.45}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--card2);border-radius:14px;padding:14px 8px;text-align:center}
+.stat b{display:block;font-size:28px;line-height:1}
+.stat span{color:var(--muted);font-size:12px}
+.alert{border-color:#5a4310;background:#241c0c}
+.alert b{color:var(--warn)}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 6px}
+input[type=text],textarea,select{width:100%;background:var(--card2);border:1px solid var(--border);border-radius:12px;color:var(--text);padding:12px;font-size:16px;font-family:inherit}
+textarea{min-height:74px;resize:vertical}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600}
+.btn{background:var(--accent);color:#fff;width:100%;margin-top:14px}
+.btn-green{background:var(--accent2);color:#06251a}
+.btn-ghost{background:var(--card2);color:var(--text);border:1px solid var(--border)}
+.btn-small{padding:8px 12px;font-size:13px;width:auto;margin-top:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{background:var(--card2);border:1px solid var(--border);color:var(--muted);padding:9px 12px;border-radius:999px;font-size:13px;font-weight:500}
+.chip.sel{background:var(--accent);border-color:var(--accent);color:#fff}
+.item{background:var(--card2);border-radius:12px;padding:12px;margin-bottom:10px}
+.item .meta{color:var(--muted);font-size:12px;margin-top:4px;line-height:1.5}
+.item .row{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.del{background:none;color:var(--danger);padding:2px 6px;font-size:18px;line-height:1}
+.badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;background:#22345c;color:#9dbdff}
+.badge.green{background:#0d3527;color:#4fe3ae}
+.badge.amber{background:#3d2c07;color:#ffc95c}
+.badge.grey{background:#2a3247;color:#aeb9cc}
+.badge.red{background:#3d1420;color:#ff8fa0}
+.score{font-size:20px;font-weight:800;color:var(--accent2);white-space:nowrap}
+.range-row{display:flex;align-items:center;gap:12px}
+.range-row input[type=range]{flex:1;accent-color:var(--accent)}
+.range-val{font-weight:800;font-size:18px;min-width:20px;text-align:center}
+.skill{margin-bottom:20px}
+.skill .row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.dots{display:flex;gap:5px;margin:8px 0}
+.dot{width:26px;height:8px;border-radius:99px;background:#2a3247}
+.dot.on{background:var(--accent2)}
+.stepper{display:flex;gap:8px}
+.stepper button{width:40px;height:40px;padding:0;background:var(--card2);color:var(--text);border:1px solid var(--border);font-size:20px}
+.pitch-out{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:14px;font-size:14px;line-height:1.55;margin-top:8px}
+.warnbox{background:#241c0c;border:1px solid #5a4310;color:#ffd58a;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.45;margin-bottom:14px}
+.empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 8px}
+nav{position:fixed;left:0;right:0;bottom:0;background:rgba(13,18,29,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(6,1fr);padding:6px 2px calc(6px + env(safe-area-inset-bottom));z-index:10}
+nav button{background:none;color:var(--muted);font-size:10.5px;font-weight:600;padding:7px 1px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button .ico{font-size:19px;line-height:1}
+nav button.active{color:var(--accent)}
+.toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(92px + env(safe-area-inset-bottom));background:#22345c;color:#fff;padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;opacity:0;pointer-events:none;transition:.25s;z-index:20;max-width:90vw;text-align:center}
+.toast.show{opacity:1;transform:translateX(-50%)}
+</style>
+</head>
+<body>
+<header>
+  <h1>🚀 Werk Groei</h1>
+  <p>AFAS Support · Trainee Consultancy · HRM &amp; Payroll Cloud</p>
+</header>
+<main>
+
+<section class="tab active" id="tab-dashboard">
+  <div class="card">
+    <h2>Deze week</h2>
+    <div class="stats">
+      <div class="stat"><b id="st-signals">0</b><span>signalen</span></div>
+      <div class="stat"><b id="st-ideas">0</b><span>ideeën</span></div>
+      <div class="stat"><b id="st-wins">0</b><span>wins</span></div>
+    </div>
+  </div>
+  <div id="pattern-alerts"></div>
+  <div class="card">
+    <h2>🎯 Focus van de week</h2>
+    <p class="muted">Eén ding dat je deze week wilt aankaarten, leren of laten zien.</p>
+    <input type="text" id="focus-input" placeholder="Bijv. kenniskaart voorstellen over verlofcorrecties">
+    <button class="btn btn-green" onclick="saveFocus()">Focus opslaan</button>
+  </div>
+  <div class="card">
+    <h2>⚡ Snel signaal loggen</h2>
+    <p class="muted">10 seconden. Eén zin is genoeg, het patroon telt.</p>
+    <button class="btn" onclick="switchTab('signalen')">+ Signaal loggen</button>
+  </div>
+  <div class="card">
+    <h2>🏆 Laatste win</h2>
+    <div id="dash-last-win" class="muted">Nog geen wins gelogd. Elk compliment of opgelost lastig incident telt.</div>
+  </div>
+</section>
+
+<section class="tab" id="tab-signalen">
+  <div class="warnbox">⚠️ Zet <b>geen klantnamen of gevoelige klantgegevens</b> in deze app. Log alleen het patroon, niet de klant.</div>
+  <div class="card">
+    <h2>Signaal loggen</h2>
+    <label>Categorie</label>
+    <div class="chips" id="cat-chips"></div>
+    <label>Wat viel je op? (één zin)</label>
+    <input type="text" id="signal-text" placeholder="Bijv. derde klant deze week met fout in verlofsaldo na correctie">
+    <button class="btn btn-green" onclick="addSignal()">Signaal opslaan</button>
+  </div>
+  <div class="card">
+    <h2>Mijn signalen</h2>
+    <div id="signal-list"></div>
+  </div>
+</section>
+
+<section class="tab" id="tab-ideeen">
+  <div class="card">
+    <h2>Idee toevoegen</h2>
+    <label>Titel</label>
+    <input type="text" id="idea-title" placeholder="Bijv. kenniskaart: verlofsaldo corrigeren">
+    <label>Impact (wat levert het op?)</label>
+    <div class="range-row"><input type="range" id="idea-impact" min="1" max="5" value="3" oninput="document.getElementById('impact-val').textContent=this.value"><span class="range-val" id="impact-val">3</span></div>
+    <label>Moeite (hoe groot is de verandering?)</label>
+    <div class="range-row"><input type="range" id="idea-effort" min="1" max="5" value="2" oninput="document.getElementById('effort-val').textContent=this.value"><span class="range-val" id="effort-val">2</span></div>
+    <label>Bewijs: koppel aan signaal-categorie</label>
+    <select id="idea-category"><option value="">Geen categorie</option></select>
+    <label>Extra bewijs (handmatig aantal, bijv. incidenten geteld)</label>
+    <input type="text" id="idea-manual" inputmode="numeric" placeholder="0">
+    <button class="btn btn-green" onclick="addIdea()">Idee opslaan</button>
+  </div>
+  <div class="card">
+    <h2>Ideeënbord</h2>
+    <p class="muted">Gesorteerd op impact ÷ moeite. Bovenaan = eerst aankaarten.</p>
+    <div id="idea-list"></div>
+  </div>
+</section>
+
+<section class="tab" id="tab-pitch">
+  <div class="card">
+    <h2>Pitch-hulp</h2>
+    <p class="muted">Geen klacht, maar: probleem → bewijs → voorstel → winst.</p>
+    <label>Probleem</label>
+    <textarea id="pitch-problem" placeholder="Bijv. klanten bellen steeds over een verkeerd verlofsaldo na een correctie"></textarea>
+    <label>Bewijs</label>
+    <textarea id="pitch-proof" placeholder="Bijv. deze maand 6 incidenten hierover, elk kostte ±20 minuten"></textarea>
+    <label>Voorstel</label>
+    <textarea id="pitch-proposal" placeholder="Bijv. een kenniskaart met stappenplan + standaardantwoord voor support"></textarea>
+    <label>Winst</label>
+    <textarea id="pitch-gain" placeholder="Bijv. minder herhaalincidenten en klanten helpen zichzelf sneller"></textarea>
+    <button class="btn" onclick="generatePitch()">Genereer 3 teksten</button>
+  </div>
+  <div id="pitch-results"></div>
+</section>
+
+<section class="tab" id="tab-groei">
+  <div class="card">
+    <h2>Consultancy-groei</h2>
+    <p class="muted">Niveau 1 = beginner, 5 = expert. Zet er bewijs bij: wat heb je gedaan om te groeien?</p>
+    <div id="skill-list"></div>
+  </div>
+</section>
+
+<section class="tab" id="tab-week">
+  <div class="card">
+    <h2>Weekreflectie</h2>
+    <p class="muted">10 minuten op vrijdag. Dit is je groei in woorden.</p>
+    <label>Wat viel je deze week op?</label>
+    <textarea id="ref-noticed"></textarea>
+    <label>Wat heb je geleerd?</label>
+    <textarea id="ref-learned"></textarea>
+    <label>Welk idee ga je aankaarten?</label>
+    <textarea id="ref-idea"></textarea>
+    <label>Waar ben je trots op?</label>
+    <textarea id="ref-proud"></textarea>
+    <button class="btn btn-green" onclick="saveReflection()">Reflectie opslaan</button>
+  </div>
+  <div class="card">
+    <h2>Eerdere reflecties</h2>
+    <div id="reflection-list"></div>
+  </div>
+  <div class="card">
+    <h2>🏆 Win-logboek</h2>
+    <p class="muted">Complimenten, lastige incidenten opgelost, ideeën overgenomen. Goud voor je beoordelingsgesprek.</p>
+    <input type="text" id="win-text" placeholder="Bijv. klant bedankte me voor snelle payroll-oplossing">
+    <button class="btn btn-green" onclick="addWin()">Win opslaan</button>
+    <div id="win-list" style="margin-top:14px"></div>
+  </div>
+</section>
+
+</main>
+<nav id="tabbar"></nav>
+<div class="toast" id="toast"></div>
+<script>
+"use strict";
+var CATEGORIES = ["Terugkerend incident","Klant richt iets verkeerd in","Uitleg steeds opnieuw typen","Hulp gevraagd aan collega","Product werkt onlogisch","Wetgeving/cao-vraag","Compliment/tevreden klant"];
+var STATUSES = ["Idee","Aankaarten","In test","Overgenomen","Afgewezen"];
+var SKILLS = ["HRM-kennis","Payroll-kennis","Klantgesprekken","Inrichting/implementatie","Presenteren","Productkennis"];
+var TABS = [["dashboard","🏠","Overzicht"],["signalen","📡","Signalen"],["ideeen","💡","Ideeën"],["pitch","🎤","Pitch"],["groei","📈","Groei"],["week","🗓️","Week"]];
+var STOPWORDS = {"deze":1,"weer":1,"steeds":1,"klant":1,"klanten":1,"dezeweek":1,"week":1,"keer":1,"vandaag":1,"moest":1,"heb":1,"een":1,"het":1,"van":1,"voor":1,"met":1,"naar":1,"over":1,"deze":1,"zijn":1,"wordt":1,"kunnen":1,"moeten":1,"elke":1,"zelfde":1,"opnieuw":1,"gevraagd":1};
+
+var state = load();
+var selectedCategory = CATEGORIES[0];
+
+function load(){
+  try{
+    var raw = localStorage.getItem("werk-groei-v2");
+    if(raw){ var s = JSON.parse(raw); if(s && s.signals) return s; }
+  }catch(e){}
+  var skills = {};
+  SKILLS.forEach(function(name){ skills[name] = {level:1, note:""}; });
+  return {signals:[], ideas:[], wins:[], reflections:[], skills:skills, focus:"", pitch:{problem:"",proof:"",proposal:"",gain:""}};
+}
+function save(){ localStorage.setItem("werk-groei-v2", JSON.stringify(state)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+function fmtDate(ts){ return new Date(ts).toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"}); }
+function toast(msg){
+  var t = document.getElementById("toast");
+  t.textContent = msg; t.classList.add("show");
+  setTimeout(function(){ t.classList.remove("show"); }, 2200);
+}
+function startOfWeek(){
+  var d = new Date(); d.setHours(0,0,0,0);
+  var day = (d.getDay()+6)%7; d.setDate(d.getDate()-day);
+  return d.getTime();
+}
+
+/* Navigatie */
+function buildNav(){
+  document.getElementById("tabbar").innerHTML = TABS.map(function(t){
+    return '<button data-tab="'+t[0]+'" onclick="switchTab(\''+t[0]+'\')"><span class="ico">'+t[1]+'</span>'+t[2]+'</button>';
+  }).join("");
+}
+function switchTab(name){
+  TABS.forEach(function(t){
+    document.getElementById("tab-"+t[0]).classList.toggle("active", t[0]===name);
+  });
+  document.querySelectorAll("#tabbar button").forEach(function(b){
+    b.classList.toggle("active", b.getAttribute("data-tab")===name);
+  });
+  window.scrollTo(0,0);
+}
+
+/* Patronen */
+function findPatterns(){
+  var patterns = [];
+  var catCount = {};
+  state.signals.forEach(function(s){ catCount[s.category] = (catCount[s.category]||0)+1; });
+  Object.keys(catCount).forEach(function(cat){
+    if(catCount[cat] >= 3) patterns.push({type:"categorie", label:cat, count:catCount[cat], category:cat});
+  });
+  var wordCount = {};
+  state.signals.forEach(function(s){
+    var seen = {};
+    String(s.text).toLowerCase().replace(/[^a-zà-ÿ0-9\s-]/g," ").split(/\s+/).forEach(function(w){
+      if(w.length >= 5 && !STOPWORDS[w] && !seen[w]){ seen[w]=1; wordCount[w]=(wordCount[w]||0)+1; }
+    });
+  });
+  Object.keys(wordCount).forEach(function(w){
+    if(wordCount[w] >= 3) patterns.push({type:"trefwoord", label:w, count:wordCount[w], category:""});
+  });
+  return patterns.sort(function(a,b){ return b.count-a.count; });
+}
+
+/* Dashboard */
+function renderDashboard(){
+  var sow = startOfWeek();
+  document.getElementById("st-signals").textContent = state.signals.filter(function(s){return s.ts>=sow;}).length;
+  document.getElementById("st-ideas").textContent = state.ideas.filter(function(i){return i.status!=="Afgewezen";}).length;
+  document.getElementById("st-wins").textContent = state.wins.filter(function(w){return w.ts>=sow;}).length;
+  document.getElementById("focus-input").value = state.focus || "";
+  var patterns = findPatterns();
+  var html = "";
+  if(patterns.length){
+    html = '<div class="card alert"><h2>🔁 Patroon gesignaleerd</h2>' + patterns.map(function(p,i){
+      return '<div class="item"><b>'+esc(p.label)+'</b> komt '+p.count+'× voor in je signalen ('+p.type+').<br>' +
+        '<button class="btn btn-small" onclick="ideaFromPattern('+i+')">Maak hier een idee van</button></div>';
+    }).join("") + '</div>';
+  }
+  document.getElementById("pattern-alerts").innerHTML = html;
+  window._patterns = patterns;
+  var last = state.wins.slice().sort(function(a,b){return b.ts-a.ts;})[0];
+  document.getElementById("dash-last-win").innerHTML = last
+    ? esc(last.text) + '<div class="meta" style="color:var(--muted);font-size:12px;margin-top:4px">'+fmtDate(last.ts)+'</div>'
+    : "Nog geen wins gelogd. Elk compliment of opgelost lastig incident telt.";
+}
+function saveFocus(){
+  state.focus = document.getElementById("focus-input").value.trim();
+  save(); toast("🎯 Focus opgeslagen");
+}
+function ideaFromPattern(i){
+  var p = (window._patterns||[])[i];
+  if(!p) return;
+  switchTab("ideeen");
+  document.getElementById("idea-title").value = "Verbetering: " + p.label;
+  document.getElementById("idea-category").value = p.category || "";
+  document.getElementById("idea-manual").value = p.type==="trefwoord" ? p.count : 0;
+  toast("💡 Idee vooringevuld, pas aan en sla op");
+}
+
+/* Signalen */
+function buildChips(){
+  document.getElementById("cat-chips").innerHTML = CATEGORIES.map(function(c){
+    return '<button class="chip'+(c===selectedCategory?" sel":"")+'" onclick="pickCategory(this,\''+esc(c).replace(/'/g,"\\'")+'\')">'+esc(c)+'</button>';
+  }).join("");
+  var sel = document.getElementById("idea-category");
+  sel.innerHTML = '<option value="">Geen categorie</option>' + CATEGORIES.map(function(c){
+    return '<option value="'+esc(c)+'">'+esc(c)+'</option>';
+  }).join("");
+}
+function pickCategory(el, cat){
+  selectedCategory = cat;
+  document.querySelectorAll("#cat-chips .chip").forEach(function(ch){ ch.classList.remove("sel"); });
+  el.classList.add("sel");
+}
+function addSignal(){
+  var text = document.getElementById("signal-text").value.trim();
+  if(!text){ toast("Typ eerst één zin"); return; }
+  state.signals.unshift({id:uid(), category:selectedCategory, text:text, ts:Date.now()});
+  document.getElementById("signal-text").value = "";
+  save(); renderAll();
+  var count = state.signals.filter(function(s){return s.category===selectedCategory;}).length;
+  toast(count>=3 ? "🔁 Patroon: "+selectedCategory+" nu "+count+"× gelogd" : "📡 Signaal opgeslagen");
+}
+function deleteSignal(id){
+  state.signals = state.signals.filter(function(s){return s.id!==id;});
+  save(); renderAll();
+}
+function renderSignals(){
+  var el = document.getElementById("signal-list");
+  if(!state.signals.length){ el.innerHTML = '<div class="empty">Nog geen signalen. Log je eerste observatie hierboven.</div>'; return; }
+  el.innerHTML = state.signals.map(function(s){
+    return '<div class="item"><div class="row"><div>'+esc(s.text)+'</div>' +
+      '<button class="del" onclick="deleteSignal(\''+s.id+'\')" aria-label="Verwijderen">✕</button></div>' +
+      '<div class="meta"><span class="badge">'+esc(s.category)+'</span> · '+fmtDate(s.ts)+'</div></div>';
+  }).join("");
+}
+
+/* Ideeën */
+function ideaEvidence(idea){
+  var linked = idea.category ? state.signals.filter(function(s){return s.category===idea.category;}).length : 0;
+  return linked + (parseInt(idea.manual,10)||0);
+}
+function addIdea(){
+  var title = document.getElementById("idea-title").value.trim();
+  if(!title){ toast("Geef je idee een titel"); return; }
+  state.ideas.push({
+    id:uid(), title:title,
+    impact:parseInt(document.getElementById("idea-impact").value,10),
+    effort:parseInt(document.getElementById("idea-effort").value,10),
+    category:document.getElementById("idea-category").value,
+    manual:parseInt(document.getElementById("idea-manual").value,10)||0,
+    status:"Idee", ts:Date.now()
+  });
+  document.getElementById("idea-title").value = "";
+  document.getElementById("idea-manual").value = "";
+  save(); renderAll(); toast("💡 Idee opgeslagen");
+}
+function setIdeaStatus(id, status){
+  state.ideas.forEach(function(i){ if(i.id===id) i.status = status; });
+  save(); renderAll();
+  if(status==="Overgenomen") toast("🏆 Idee overgenomen, log het als win!");
+}
+function deleteIdea(id){
+  state.ideas = state.ideas.filter(function(i){return i.id!==id;});
+  save(); renderAll();
+}
+function statusBadge(status){
+  var cls = status==="Overgenomen" ? "green" : status==="In test" ? "amber" : status==="Afgewezen" ? "red" : status==="Aankaarten" ? "" : "grey";
+  return '<span class="badge '+cls+'">'+esc(status)+'</span>';
+}
+function renderIdeas(){
+  var el = document.getElementById("idea-list");
+  if(!state.ideas.length){ el.innerHTML = '<div class="empty">Nog geen ideeën. Maak er een vanuit een patroon op het dashboard.</div>'; return; }
+  var sorted = state.ideas.slice().sort(function(a,b){
+    var sa = a.impact/a.effort, sb = b.impact/b.effort;
+    if(sb!==sa) return sb-sa;
+    return ideaEvidence(b)-ideaEvidence(a);
+  });
+  el.innerHTML = sorted.map(function(i){
+    var score = (i.impact/i.effort).toFixed(1).replace(".",",");
+    var options = STATUSES.map(function(st){
+      return '<option value="'+st+'"'+(st===i.status?" selected":"")+'>'+st+'</option>';
+    }).join("");
+    return '<div class="item"><div class="row"><div><b>'+esc(i.title)+'</b></div><div class="score">'+score+'</div></div>' +
+      '<div class="meta">'+statusBadge(i.status)+' · impact '+i.impact+'/5 · moeite '+i.effort+'/5 · bewijs: '+ideaEvidence(i)+' signalen' +
+      (i.category ? ' ('+esc(i.category)+')' : '') + '</div>' +
+      '<div style="display:flex;gap:8px;align-items:center;margin-top:10px">' +
+      '<select style="flex:1;padding:9px" onchange="setIdeaStatus(\''+i.id+'\',this.value)">'+options+'</select>' +
+      '<button class="del" onclick="deleteIdea(\''+i.id+'\')" aria-label="Verwijderen">✕</button></div></div>';
+  }).join("");
+}
+
+/* Pitch */
+function cap(s){ s = String(s||"").trim().replace(/\.$/,""); return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+function lowerFirst(s){ s = String(s||"").trim().replace(/\.$/,""); return s ? s.charAt(0).toLowerCase()+s.slice(1) : s; }
+function generatePitch(){
+  var p = {
+    problem: document.getElementById("pitch-problem").value.trim(),
+    proof: document.getElementById("pitch-proof").value.trim(),
+    proposal: document.getElementById("pitch-proposal").value.trim(),
+    gain: document.getElementById("pitch-gain").value.trim()
+  };
+  if(!p.problem || !p.proposal){ toast("Vul minimaal probleem en voorstel in"); return; }
+  state.pitch = p; save();
+  var test = "Mag ik dit twee weken testen en daarna laten zien wat het oplevert?";
+  var oneLiner = cap(p.problem) + (p.proof ? " ("+lowerFirst(p.proof)+")" : "") + ". Mijn voorstel: " + lowerFirst(p.proposal) + (p.gain ? ", zodat " + lowerFirst(p.gain) : "") + ". " + test;
+  var mail = "Hoi,\n\nIk wil iets aankaarten dat mij opvalt in mijn werk: " + lowerFirst(p.problem) + "." +
+    (p.proof ? "\n\nBewijs: " + lowerFirst(p.proof) + "." : "") +
+    "\n\nMijn voorstel: " + lowerFirst(p.proposal) + "." +
+    (p.gain ? "\n\nWat het oplevert: " + lowerFirst(p.gain) + "." : "") +
+    "\n\n" + test + "\n\nGroet, Mitchel";
+  var oneOnOne = "Ik wil graag iets bespreken waar ik kansen zie. Probleem: " + lowerFirst(p.problem) + "." +
+    (p.proof ? "\nBewijs: " + lowerFirst(p.proof) + "." : "") +
+    "\nVoorstel: " + lowerFirst(p.proposal) + "." +
+    (p.gain ? "\nWinst: " + lowerFirst(p.gain) + "." : "") +
+    "\n" + test + " En ik hoor graag hoe jij hiernaar kijkt en wat ik hiervan kan leren richting consultancy.";
+  var blocks = [["🗣️ Eén zin voor in een overleg", oneLiner],["✉️ Korte mail aan je teamleider", mail],["🤝 Pitch voor je 1-op-1", oneOnOne]];
+  window._pitchTexts = blocks.map(function(b){ return b[1]; });
+  document.getElementById("pitch-results").innerHTML = blocks.map(function(b,i){
+    return '<div class="card"><h2>'+b[0]+'</h2><div class="pitch-out">'+esc(b[1])+'</div>' +
+      '<button class="btn btn-ghost btn-small" onclick="copyPitch('+i+')">📋 Kopieer tekst</button></div>';
+  }).join("");
+  toast("🎤 Pitch klaar");
+}
+function copyPitch(i){
+  var text = (window._pitchTexts||[])[i] || "";
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast("📋 Gekopieerd"); }, function(){ fallbackCopy(text); });
+  } else fallbackCopy(text);
+}
+function fallbackCopy(text){
+  var ta = document.createElement("textarea");
+  ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+  document.body.appendChild(ta); ta.select();
+  try{ document.execCommand("copy"); toast("📋 Gekopieerd"); }catch(e){ toast("Kopiëren lukte niet, selecteer handmatig"); }
+  document.body.removeChild(ta);
+}
+function renderPitchFields(){
+  document.getElementById("pitch-problem").value = state.pitch.problem || "";
+  document.getElementById("pitch-proof").value = state.pitch.proof || "";
+  document.getElementById("pitch-proposal").value = state.pitch.proposal || "";
+  document.getElementById("pitch-gain").value = state.pitch.gain || "";
+}
+
+/* Groei */
+function changeSkill(name, delta){
+  var sk = state.skills[name] || {level:1, note:""};
+  sk.level = Math.min(5, Math.max(1, sk.level + delta));
+  state.skills[name] = sk;
+  save(); renderSkills();
+}
+function saveSkillNote(name, note){
+  var sk = state.skills[name] || {level:1, note:""};
+  sk.note = note; state.skills[name] = sk; save();
+}
+function renderSkills(){
+  document.getElementById("skill-list").innerHTML = SKILLS.map(function(name){
+    var sk = state.skills[name] || {level:1, note:""};
+    var dots = "";
+    for(var i=1;i<=5;i++) dots += '<div class="dot'+(i<=sk.level?" on":"")+'"></div>';
+    var safe = name.replace(/'/g,"\\'");
+    return '<div class="skill"><div class="row"><b>'+esc(name)+'</b>' +
+      '<div class="stepper"><button onclick="changeSkill(\''+safe+'\',-1)" aria-label="Niveau omlaag">−</button>' +
+      '<button onclick="changeSkill(\''+safe+'\',1)" aria-label="Niveau omhoog">+</button></div></div>' +
+      '<div class="dots">'+dots+'</div>' +
+      '<div class="muted">Niveau '+sk.level+'/5</div>' +
+      '<input type="text" placeholder="Bewijs: wat heb je gedaan?" value="'+esc(sk.note)+'" onchange="saveSkillNote(\''+safe+'\',this.value)" style="margin-top:8px">' +
+      '</div>';
+  }).join("");
+}
+
+/* Reflectie + wins */
+function saveReflection(){
+  var r = {
+    id:uid(), ts:Date.now(),
+    noticed:document.getElementById("ref-noticed").value.trim(),
+    learned:document.getElementById("ref-learned").value.trim(),
+    idea:document.getElementById("ref-idea").value.trim(),
+    proud:document.getElementById("ref-proud").value.trim()
+  };
+  if(!r.noticed && !r.learned && !r.idea && !r.proud){ toast("Vul minimaal één vraag in"); return; }
+  state.reflections.unshift(r);
+  ["ref-noticed","ref-learned","ref-idea","ref-proud"].forEach(function(id){ document.getElementById(id).value=""; });
+  save(); renderAll(); toast("🗓️ Reflectie opgeslagen");
+}
+function deleteReflection(id){
+  state.reflections = state.reflections.filter(function(r){return r.id!==id;});
+  save(); renderAll();
+}
+function renderReflections(){
+  var el = document.getElementById("reflection-list");
+  if(!state.reflections.length){ el.innerHTML = '<div class="empty">Nog geen reflecties. Start vrijdag met je eerste.</div>'; return; }
+  el.innerHTML = state.reflections.map(function(r){
+    var lines = [];
+    if(r.noticed) lines.push("<b>Opgevallen:</b> "+esc(r.noticed));
+    if(r.learned) lines.push("<b>Geleerd:</b> "+esc(r.learned));
+    if(r.idea) lines.push("<b>Aankaarten:</b> "+esc(r.idea));
+    if(r.proud) lines.push("<b>Trots op:</b> "+esc(r.proud));
+    return '<div class="item"><div class="row"><b>'+fmtDate(r.ts)+'</b>' +
+      '<button class="del" onclick="deleteReflection(\''+r.id+'\')" aria-label="Verwijderen">✕</button></div>' +
+      '<div class="meta" style="font-size:13px;color:var(--text)">'+lines.join("<br>")+'</div></div>';
+  }).join("");
+}
+function addWin(){
+  var text = document.getElementById("win-text").value.trim();
+  if(!text){ toast("Typ eerst je win"); return; }
+  state.wins.unshift({id:uid(), text:text, ts:Date.now()});
+  document.getElementById("win-text").value = "";
+  save(); renderAll(); toast("🏆 Win gelogd");
+}
+function deleteWin(id){
+  state.wins = state.wins.filter(function(w){return w.id!==id;});
+  save(); renderAll();
+}
+function renderWins(){
+  var el = document.getElementById("win-list");
+  if(!state.wins.length){ el.innerHTML = '<div class="empty">Nog geen wins. Log je eerste hierboven.</div>'; return; }
+  el.innerHTML = state.wins.map(function(w){
+    return '<div class="item"><div class="row"><div>🏆 '+esc(w.text)+'</div>' +
+      '<button class="del" onclick="deleteWin(\''+w.id+'\')" aria-label="Verwijderen">✕</button></div>' +
+      '<div class="meta">'+fmtDate(w.ts)+'</div></div>';
+  }).join("");
+}
+
+function renderAll(){
+  renderDashboard(); renderSignals(); renderIdeas(); renderSkills(); renderReflections(); renderWins();
+}
+buildNav();
+buildChips();
+renderPitchFields();
+renderAll();
+switchTab("dashboard");
+</script>
+</body>
+</html>
