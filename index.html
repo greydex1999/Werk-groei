@@ -105,6 +105,18 @@ nav button.active{color:var(--accent)}
     <h2>🏆 Laatste win</h2>
     <div id="dash-last-win" class="muted">Nog geen wins gelogd. Elk compliment of opgelost lastig incident telt.</div>
   </div>
+  <div class="card">
+    <h2>🤝 Delen met Maatje</h2>
+    <p class="muted">Exporteer je gegevens als JSON-bestand en stuur het naar Maatje, of kopieer een leesbaar weekoverzicht om in de chat te plakken. Importeren vervangt je huidige gegevens.</p>
+    <button class="btn" onclick="exportData()">⬇️ Exporteer gegevens</button>
+    <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">⬆️ Importeer gegevens</button>
+    <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importData(this)">
+    <button class="btn btn-green" onclick="copyWeekSummary()">📋 Kopieer weekoverzicht</button>
+    <div id="week-summary-fallback" style="display:none;margin-top:12px">
+      <label>Kopieer deze tekst handmatig:</label>
+      <textarea id="week-summary-text" readonly style="min-height:180px"></textarea>
+    </div>
+  </div>
 </section>
 
 <section class="tab" id="tab-signalen">
@@ -531,6 +543,150 @@ function renderWins(){
       '<button class="del" onclick="deleteWin(\''+w.id+'\')" aria-label="Verwijderen">✕</button></div>' +
       '<div class="meta">'+fmtDate(w.ts)+'</div></div>';
   }).join("");
+}
+
+/* Export / import / weekoverzicht */
+function exportData(){
+  var now = new Date();
+  var pad = function(n){ return (n<10?"0":"")+n; };
+  var dateStr = now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
+  var payload = {
+    app: "werk-groei",
+    version: 2,
+    exportedAt: now.toISOString(),
+    data: state
+  };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"});
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement("a");
+  a.href = url;
+  a.download = "werk-groei-export-" + dateStr + ".json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+  toast("⬇️ Export gedownload");
+}
+function isValidWerkGroeiData(d){
+  return !!(d && typeof d === "object" &&
+    Array.isArray(d.signals) && Array.isArray(d.ideas) &&
+    Array.isArray(d.wins) && Array.isArray(d.reflections));
+}
+function importData(input){
+  var file = input.files && input.files[0];
+  input.value = "";
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(){
+    var parsed;
+    try{ parsed = JSON.parse(String(reader.result)); }
+    catch(e){ toast("❌ Ongeldig bestand: geen geldige JSON"); return; }
+    var data = null;
+    if(parsed && parsed.app === "werk-groei" && isValidWerkGroeiData(parsed.data)){
+      data = parsed.data;
+    } else if(isValidWerkGroeiData(parsed)){
+      data = parsed;
+    }
+    if(!data){ toast("❌ Ongeldig bestand: geen werk-groei gegevens"); return; }
+    if(!confirm("Weet je zeker dat je wilt importeren? Je huidige gegevens in de app worden vervangen door de gegevens uit dit bestand.")) return;
+    if(!data.skills || typeof data.skills !== "object") data.skills = {};
+    SKILLS.forEach(function(name){
+      if(!data.skills[name]) data.skills[name] = {level:1, note:""};
+    });
+    if(typeof data.focus !== "string") data.focus = "";
+    if(!data.pitch || typeof data.pitch !== "object") data.pitch = {problem:"",proof:"",proposal:"",gain:""};
+    state = data;
+    save();
+    renderPitchFields();
+    renderAll();
+    switchTab("dashboard");
+    toast("⬆️ Gegevens geïmporteerd");
+  };
+  reader.onerror = function(){ toast("❌ Bestand lezen mislukt"); };
+  reader.readAsText(file);
+}
+function buildWeekSummary(){
+  var sow = startOfWeek();
+  var weekSignals = state.signals.filter(function(s){ return s.ts >= sow; });
+  var weekWins = state.wins.filter(function(w){ return w.ts >= sow; });
+  var lines = [];
+  lines.push("Werk Groei – weekoverzicht (" + fmtDate(Date.now()) + ")");
+  if(state.focus) lines.push("Focus van de week: " + state.focus);
+  lines.push("");
+  lines.push("Signalen deze week: " + weekSignals.length);
+  if(weekSignals.length){
+    var counts = {};
+    weekSignals.forEach(function(s){ counts[s.category] = (counts[s.category]||0)+1; });
+    Object.keys(counts).sort(function(a,b){ return counts[b]-counts[a]; }).forEach(function(cat){
+      lines.push("- " + cat + ": " + counts[cat] + "×");
+    });
+    weekSignals.forEach(function(s){ lines.push("  • [" + s.category + "] " + s.text); });
+  } else {
+    lines.push("- Geen signalen gelogd deze week.");
+  }
+  var patterns = findPatterns();
+  if(patterns.length){
+    lines.push("");
+    lines.push("Patronen (3× of vaker):");
+    patterns.forEach(function(p){ lines.push("- " + p.label + ": " + p.count + "× (" + p.type + ")"); });
+  }
+  lines.push("");
+  lines.push("Top ideeën:");
+  var topIdeas = state.ideas.filter(function(i){ return i.status !== "Afgewezen"; })
+    .slice().sort(function(a,b){
+      var sa = a.impact/a.effort, sb = b.impact/b.effort;
+      if(sb !== sa) return sb - sa;
+      return ideaEvidence(b) - ideaEvidence(a);
+    }).slice(0,5);
+  if(topIdeas.length){
+    topIdeas.forEach(function(i, idx){
+      lines.push((idx+1) + ". " + i.title + " (score " + (i.impact/i.effort).toFixed(1).replace(".",",") +
+        ", impact " + i.impact + "/5, moeite " + i.effort + "/5, bewijs " + ideaEvidence(i) +
+        " signalen, status: " + i.status + ")");
+    });
+  } else {
+    lines.push("- Nog geen ideeën.");
+  }
+  lines.push("");
+  lines.push("Wins deze week: " + weekWins.length);
+  if(weekWins.length){
+    weekWins.forEach(function(w){ lines.push("- 🏆 " + w.text + " (" + fmtDate(w.ts) + ")"); });
+  } else {
+    lines.push("- Geen wins gelogd deze week.");
+  }
+  lines.push("");
+  lines.push("Laatste weekreflectie:");
+  var r = state.reflections.slice().sort(function(a,b){ return b.ts-a.ts; })[0];
+  if(r){
+    lines.push("(" + fmtDate(r.ts) + ")");
+    if(r.noticed) lines.push("- Opgevallen: " + r.noticed);
+    if(r.learned) lines.push("- Geleerd: " + r.learned);
+    if(r.idea) lines.push("- Aankaarten: " + r.idea);
+    if(r.proud) lines.push("- Trots op: " + r.proud);
+  } else {
+    lines.push("- Nog geen reflectie ingevuld.");
+  }
+  return lines.join("\n");
+}
+function copyWeekSummary(){
+  var text = buildWeekSummary();
+  var done = function(){ toast("📋 Weekoverzicht gekopieerd"); };
+  var fallback = function(){
+    var box = document.getElementById("week-summary-fallback");
+    var ta = document.getElementById("week-summary-text");
+    box.style.display = "block";
+    ta.value = text;
+    ta.focus(); ta.select();
+    try{
+      if(document.execCommand("copy")){ done(); return; }
+    }catch(e){}
+    toast("Kopieer de tekst handmatig hieronder");
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(done, fallback);
+  } else {
+    fallback();
+  }
 }
 
 function renderAll(){
