@@ -125,6 +125,7 @@ details.pitch-more{margin-top:10px}
 details.pitch-more summary{color:var(--afas-blue);font-weight:700;font-size:14px;cursor:pointer;padding:6px 0}
 @media (max-width:430px){.overview-grid{grid-template-columns:1fr 1fr}}
 .version{text-align:center;color:var(--muted);font-size:12px;margin:4px 0 10px}
+.life-status{background:var(--card2);border:1px solid var(--afas-blue-pale);border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.5;margin-top:12px;color:var(--text)}
 nav{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:10;
   background:rgba(255,255,255,.86);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
   border:1px solid var(--border);border-radius:22px;display:grid;grid-template-columns:repeat(4,1fr);
@@ -224,7 +225,7 @@ nav button.active .ico{transform:scale(1.14) translateY(-1px)}
     <h2>🏆 Laatste win</h2>
     <div id="dash-last-win" class="muted">Nog geen wins gelogd. Elk compliment of opgelost lastig incident telt.</div>
   </div>
-  <p class="version">Versie 6 · 2 januari 2027</p>
+  <p class="version">Versie 7 · 2 januari 2027</p>
 </section>
 
 <section class="tab" id="tab-overzicht">
@@ -293,6 +294,17 @@ nav button.active .ico{transform:scale(1.14) translateY(-1px)}
       <label>Kopieer deze tekst handmatig:</label>
       <textarea id="week-summary-text" readonly style="min-height:180px"></textarea>
     </div>
+  </div>
+  <div class="card" id="life-sync-card">
+    <h2>🔗 Life-dashboard synchronisatie</h2>
+    <p class="muted">Koppel deze app aan je Life-dashboard met dezelfde geheime code als in je andere apps (minimaal 12 tekens). Alleen een samenvatting wordt gesynct: aantallen, laatste win en signaal, skill-niveaus, focus, uitdaging en patronen. Reflecties, pitches en skill-notities blijven alleen op dit toestel.</p>
+    <div id="life-connect-wrap">
+      <label for="life-code-input">Geheime Life-code</label>
+      <input type="password" id="life-code-input" placeholder="Minimaal 12 tekens" autocomplete="off" autocapitalize="none" spellcheck="false">
+      <button class="btn" onclick="connectLifeSync()">Koppelen</button>
+    </div>
+    <div class="life-status" id="life-status" role="status">Niet gekoppeld.</div>
+    <button class="btn btn-ghost" id="life-disconnect-btn" style="display:none" onclick="disconnectLifeSync()">Ontkoppelen</button>
   </div>
 </section>
 
@@ -386,7 +398,7 @@ function load(){
   SKILLS.forEach(function(name){ skills[name] = {level:1, note:""}; });
   return ensureState({signals:[], ideas:[], wins:[], reflections:[], skills:skills, focus:"", pitch:{problem:"",proof:"",proposal:"",gain:""}});
 }
-function save(){ localStorage.setItem("werk-groei-v2", JSON.stringify(state)); }
+function save(){ localStorage.setItem("werk-groei-v2", JSON.stringify(state)); scheduleLifeSync(); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
 function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 function fmtDate(ts){ return new Date(ts).toLocaleDateString("nl-NL",{weekday:"short",day:"numeric",month:"short"}); }
@@ -898,7 +910,7 @@ function exportData(){
   var dateStr = now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
   var payload = {
     app: "werk-groei",
-    version: 6,
+    version: 7,
     exportedAt: now.toISOString(),
     data: state
   };
@@ -1215,13 +1227,189 @@ function renderWizard(dir){
 }
 
 function renderAll(){
-  renderDashboard(); renderOverview(); renderSkills(); renderReflections(); renderWins();
+  renderDashboard(); renderOverview(); renderSkills(); renderReflections(); renderWins(); renderLifeSync();
 }
 save();
 buildNav();
 buildChips();
 renderAll();
 switchTab("dashboard");
+
+
+/* ---------- Life-dashboard synchronisatie ----------
+   Pusht alleen een afgeleide samenvatting (lifeWerk) naar Firestore
+   households/{lifeCode} in hetzelfde Firebase-project als de boodschappen-app.
+   De code staat alleen lokaal in localStorage onder life-sync-code-v1 en
+   zit bewust niet in state/export. */
+var LIFE_FIREBASE_CONFIG={
+  apiKey:"AIzaSyC4890_lYyRnjqoF8ptMtALqQebFzcjGlk",
+  authDomain:"boodschappen-mr.firebaseapp.com",
+  projectId:"boodschappen-mr",
+  storageBucket:"boodschappen-mr.firebasestorage.app",
+  messagingSenderId:"531021482624",
+  appId:"1:531021482624:web:4c7ec7d2b0f8b2831a3465"
+};
+var LIFE_SYNC_KEY = "life-sync-code-v1";
+var lifeSyncTimer = null;
+var lifeFbPromise = null;      /* gecachete {db, doc, setDoc} na anonieme login */
+var lifeFbApp = null;          /* Firebase-app hergebruiken bij retry na mislukte login */
+var lifeFbOverride = null;     /* alleen voor tests: vervangt de echte Firebase-loader */
+var lifePushBusy = false;
+var lifePushQueued = false;
+var lifeLastSync = null;
+var lifeStatusText = null;
+
+function lifeCode(){
+  if(typeof LIFE_SYNC_KEY === "undefined") return null; /* tijdens opstarten, vóór de var hieronder */
+  try{
+    var c = localStorage.getItem(LIFE_SYNC_KEY);
+    return c && c.trim().length >= 12 ? c.trim() : null;
+  }catch(e){ return null; }
+}
+function setLifeStatus(text){
+  lifeStatusText = text;
+  var el = document.getElementById("life-status");
+  if(el) el.textContent = text;
+}
+function renderLifeSync(){
+  var coupled = !!lifeCode();
+  var wrap = document.getElementById("life-connect-wrap");
+  var btn = document.getElementById("life-disconnect-btn");
+  if(wrap) wrap.style.display = coupled ? "none" : "";
+  if(btn) btn.style.display = coupled ? "" : "none";
+  if(lifeStatusText === null){
+    setLifeStatus(coupled ? "Gekoppeld ✓ Synchronisatie start…" : "Niet gekoppeld.");
+  } else {
+    var el = document.getElementById("life-status");
+    if(el && el.textContent !== lifeStatusText) el.textContent = lifeStatusText;
+  }
+}
+function buildLifeWerk(){
+  ensureState(state);
+  var sow = startOfWeek();
+  var byStatus = {};
+  STATUSES.forEach(function(st){ byStatus[st] = 0; });
+  state.ideas.forEach(function(i){ if(byStatus.hasOwnProperty(i.status)) byStatus[i.status]++; });
+  var lastWin = state.wins.slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); })[0] || null;
+  var lastSignal = state.signals.slice().sort(function(a,b){ return (b.ts||0)-(a.ts||0); })[0] || null;
+  var skills = {};
+  SKILLS.forEach(function(name){ skills[name] = (state.skills[name] && state.skills[name].level) || 1; });
+  var counts = categoryCounts();
+  var patterns = Object.keys(counts).map(function(cat){
+    return {category:cat, count:counts[cat]};
+  }).sort(function(a,b){ return b.count-a.count; });
+  return {
+    updatedAt: Date.now(),
+    signalsCount: state.signals.length,
+    ideasCount: state.ideas.length,
+    winsCount: state.wins.length,
+    signalsWeek: state.signals.filter(function(s){ return s.ts >= sow; }).length,
+    winsWeek: state.wins.filter(function(w){ return w.ts >= sow; }).length,
+    ideasByStatus: byStatus,
+    latestWin: lastWin ? {text:lastWin.text || "", ts:lastWin.ts || null} : null,
+    latestSignal: lastSignal ? {text:lastSignal.text || "", category:lastSignal.category || "", ts:lastSignal.ts || null} : null,
+    skills: skills,
+    skillHistory: state.skillHistory.map(function(h){
+      var levels = {};
+      SKILLS.forEach(function(name){ levels[name] = (h.levels && h.levels[name]) || 1; });
+      return {date:h.date, levels:levels};
+    }),
+    focus: state.focus || "",
+    challenge: {
+      doneToday: !!state.challenges.done[dateKey()],
+      streak: challengeStreak(),
+      total: Object.keys(state.challenges.done).length
+    },
+    patterns: patterns
+  };
+}
+function loadLifeFirebase(){
+  if(lifeFbOverride) return lifeFbOverride();
+  if(!lifeFbPromise){
+    lifeFbPromise = (async function(){
+      var appMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js");
+      var authMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js");
+      var fsMod = await import("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js");
+      if(!lifeFbApp) lifeFbApp = appMod.initializeApp(LIFE_FIREBASE_CONFIG);
+      var app = lifeFbApp;
+      await authMod.signInAnonymously(authMod.getAuth(app));
+      return {db:fsMod.getFirestore(app), doc:fsMod.doc, setDoc:fsMod.setDoc};
+    })();
+    /* Mislukte poging niet cachen, zodat een volgende save het opnieuw probeert. */
+    lifeFbPromise.catch(function(){ lifeFbPromise = null; });
+  }
+  return lifeFbPromise;
+}
+function scheduleLifeSync(){
+  if(!lifeCode()) return;
+  clearTimeout(lifeSyncTimer);
+  lifeSyncTimer = setTimeout(function(){ pushLifeSync(); }, 1200);
+}
+async function pushLifeSync(){
+  var code = lifeCode();
+  if(!code) return false;
+  clearTimeout(lifeSyncTimer);
+  if(lifePushBusy){ lifePushQueued = true; return false; }
+  lifePushBusy = true;
+  setLifeStatus("Gekoppeld ✓ Bezig met synchroniseren…");
+  var settled = false;
+  try{
+    var fb = await loadLifeFirebase();
+    if(lifeCode() !== code){ settled = true; return false; } /* intussen ontkoppeld/gewisseld */
+    var write = fb.setDoc(fb.doc(fb.db, "households", code), {lifeWerk:buildLifeWerk()}, {merge:true});
+    /* Firestore wacht offline eindeloos; toon na 15s een eerlijke status,
+       de write zelf mag daarna alsnog slagen en werkt de status dan bij. */
+    setTimeout(function(){
+      if(!settled) setLifeStatus("Gekoppeld, maar synchroniseren duurt lang (offline?). Je gegevens staan veilig lokaal; bij de volgende wijziging probeer ik het opnieuw.");
+    }, 15000);
+    await write;
+    settled = true;
+    lifeLastSync = Date.now();
+    setLifeStatus("Gekoppeld ✓ Laatst gesynct: " +
+      new Date(lifeLastSync).toLocaleString("nl-NL", {day:"numeric", month:"short", hour:"2-digit", minute:"2-digit", second:"2-digit"}) + ".");
+    return true;
+  }catch(e){
+    settled = true;
+    setLifeStatus("Gekoppeld, maar synchroniseren mislukte (offline of database niet bereikbaar). De app werkt gewoon lokaal door; bij de volgende wijziging probeer ik het opnieuw.");
+    return false;
+  }finally{
+    lifePushBusy = false;
+    if(lifePushQueued){ lifePushQueued = false; scheduleLifeSync(); }
+  }
+}
+async function connectLifeSync(){
+  var input = document.getElementById("life-code-input");
+  var code = input ? input.value.trim() : "";
+  if(code.length < 12){
+    setLifeStatus("De code moet minimaal 12 tekens zijn. Gebruik dezelfde geheime code als in je andere apps.");
+    toast("Code te kort: minimaal 12 tekens");
+    return false;
+  }
+  if(code.indexOf("/") !== -1 || code === "." || code === ".."){
+    setLifeStatus("Deze code kan niet: gebruik geen schuine streep (/) in de code.");
+    toast("Code mag geen / bevatten");
+    return false;
+  }
+  try{ localStorage.setItem(LIFE_SYNC_KEY, code); }
+  catch(e){ setLifeStatus("Opslaan van de code op dit toestel mislukte."); return false; }
+  if(input) input.value = "";
+  renderLifeSync();
+  toast("🔗 Gekoppeld aan Life-dashboard");
+  return pushLifeSync();
+}
+function disconnectLifeSync(){
+  clearTimeout(lifeSyncTimer);
+  lifePushQueued = false;
+  try{ localStorage.removeItem(LIFE_SYNC_KEY); }catch(e){}
+  setLifeStatus("Niet gekoppeld. Synchronisatie op dit toestel is gestopt; de al gesyncte samenvatting blijft in je Life-dashboard staan.");
+  renderLifeSync();
+  toast("Ontkoppeld van Life-dashboard");
+}
+function initLifeSync(){
+  renderLifeSync();
+  if(lifeCode()) pushLifeSync();
+  window.addEventListener("online", function(){ scheduleLifeSync(); });
+}
 
 /* ---------- Dex easter egg (niet verbonden, puur voor de leuk) ---------- */
 var DEX_QUOTES = {
@@ -1315,6 +1503,7 @@ function dexInit(){
   setTimeout(function(){ dexSay("greeting"); }, 900);
 }
 dexInit();
+initLifeSync();
 </script>
 </body>
 </html>
