@@ -110,15 +110,29 @@ button:active{transform:scale(.965)}
 .legend div{display:flex;align-items:center;gap:7px;min-width:0}
 .legend i{width:18px;height:4px;border-radius:99px;flex:none}
 .legend span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.overview-card h3{margin:0;font-size:16px;line-height:1.35;overflow-wrap:anywhere}
+.overview-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.overview-field{background:var(--card2);border:1px solid var(--afas-blue-pale);border-radius:12px;padding:10px;min-width:0;overflow-wrap:anywhere}
+.overview-field b{display:block;font-size:11px;color:var(--afas-blue);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+.overview-field span{font-size:13.5px;line-height:1.45}
+.overview-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.overview-actions select{flex:1 1 130px;min-width:0;padding:9px}
+.overview-actions .btn-small{margin-top:0}
+.pattern-summary{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pattern-chip{background:var(--card2);border:1px solid var(--border);border-radius:999px;padding:7px 11px;font-size:12.5px}
+.pattern-chip.alert-chip{background:var(--afas-blue-pale);border-color:var(--afas-blue-light);color:var(--afas-blue);font-weight:700}
+details.pitch-more{margin-top:10px}
+details.pitch-more summary{color:var(--afas-blue);font-weight:700;font-size:14px;cursor:pointer;padding:6px 0}
+@media (max-width:430px){.overview-grid{grid-template-columns:1fr 1fr}}
 .version{text-align:center;color:var(--muted);font-size:12px;margin:4px 0 10px}
 nav{position:fixed;left:10px;right:10px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:10;
   background:rgba(255,255,255,.86);backdrop-filter:blur(18px) saturate(1.5);-webkit-backdrop-filter:blur(18px) saturate(1.5);
-  border:1px solid var(--border);border-radius:22px;display:grid;grid-template-columns:repeat(6,1fr);
+  border:1px solid var(--border);border-radius:22px;display:grid;grid-template-columns:repeat(4,1fr);
   padding:6px;box-shadow:0 14px 36px rgba(0,95,170,.16)}
 .nav-pill{position:absolute;top:6px;left:0;height:calc(100% - 12px);border-radius:16px;z-index:0;
   background:linear-gradient(180deg,var(--afas-blue-light),var(--afas-blue));box-shadow:0 6px 16px rgba(0,95,170,.30);
   transition:transform .45s var(--ease),width .45s var(--ease);will-change:transform,width}
-nav button{position:relative;z-index:1;background:none;color:var(--muted);font-size:10.5px;font-weight:600;
+nav button{position:relative;z-index:1;background:none;color:var(--muted);font-size:11.5px;font-weight:600;
   padding:7px 1px;border-radius:16px;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button .ico{font-size:19px;line-height:1;transition:transform .35s var(--ease)}
 nav button.active{color:#FFFFFF}
@@ -210,42 +224,18 @@ nav button.active .ico{transform:scale(1.14) translateY(-1px)}
     <h2>🏆 Laatste win</h2>
     <div id="dash-last-win" class="muted">Nog geen wins gelogd. Elk compliment of opgelost lastig incident telt.</div>
   </div>
-  <p class="version">Versie 5 · 2 januari 2027</p>
+  <p class="version">Versie 6 · 2 januari 2027</p>
 </section>
 
-<section class="tab" id="tab-signalen">
+<section class="tab" id="tab-overzicht">
   <div class="warnbox">⚠️ Zet <b>geen klantnamen of gevoelige klantgegevens</b> in deze app. Log alleen het patroon, niet de klant.</div>
   <div class="card">
-    <h2>Nieuw signaal</h2>
-    <p class="muted">Start het stappenplan: eerst het probleem, daarna automatisch impact en jouw idee.</p>
+    <h2>📋 Overzicht</h2>
+    <p class="muted">Alles bij elkaar per signaal en idee: probleem, impact, bewijs, jouw voorstel, status en pitch. Nieuw iets? Start het stappenplan, dan komt het hier automatisch bij.</p>
     <button class="btn" onclick="openWizard()">+ Nieuw signaal / idee starten</button>
+    <div id="pattern-summary"></div>
   </div>
-  <div class="card">
-    <h2>Mijn signalen</h2>
-    <div id="signal-list"></div>
-  </div>
-</section>
-
-<section class="tab" id="tab-ideeen">
-  <div class="card">
-    <h2>Nieuw idee</h2>
-    <p class="muted">Ideeën ontstaan in het stappenplan, vanuit een echt probleem en de impact ervan.</p>
-    <button class="btn" onclick="openWizard()">+ Nieuw signaal / idee starten</button>
-  </div>
-  <div class="card">
-    <h2>Ideeënbord</h2>
-    <p class="muted">Gesorteerd op impact ÷ moeite. Bovenaan = eerst aankaarten.</p>
-    <div id="idea-list"></div>
-  </div>
-</section>
-
-<section class="tab" id="tab-pitch">
-  <div class="card">
-    <h2>Pitch-hulp</h2>
-    <p class="muted">Geen klacht, maar: probleem → bewijs → voorstel → winst. Doorloop het stappenplan en je pitch staat hieronder klaar om te kopiëren.</p>
-    <button class="btn" onclick="openWizard()">+ Nieuw signaal / idee starten</button>
-  </div>
-  <div id="pitch-results"></div>
+  <div id="overview-list"></div>
 </section>
 
 <section class="tab" id="tab-groei">
@@ -355,7 +345,7 @@ var WEEKEND_CHALLENGES = [
   "Rustig weekend: bedenk één kleine focus voor maandag en laat het daarna los.",
   "Rustig weekend: opladen is ook groei. Maandag staat er weer een nieuwe uitdaging klaar."
 ];
-var TABS = [["dashboard","🏠","Overzicht"],["signalen","📡","Signalen"],["ideeen","💡","Ideeën"],["pitch","🎤","Pitch"],["groei","📈","Groei"],["week","🗓️","Week"]];
+var TABS = [["dashboard","🏠","Dashboard"],["overzicht","📋","Overzicht"],["groei","📈","Groei"],["week","🗓️","Week"]];
 var STOPWORDS = {"deze":1,"weer":1,"steeds":1,"klant":1,"klanten":1,"dezeweek":1,"week":1,"keer":1,"vandaag":1,"moest":1,"heb":1,"een":1,"het":1,"van":1,"voor":1,"met":1,"naar":1,"over":1,"deze":1,"zijn":1,"wordt":1,"kunnen":1,"moeten":1,"elke":1,"zelfde":1,"opnieuw":1,"gevraagd":1};
 
 var state = load();
@@ -372,6 +362,10 @@ function skillSnapshot(skills){
   return levels;
 }
 function ensureState(s){
+  if(!Array.isArray(s.signals)) s.signals = [];
+  if(!Array.isArray(s.ideas)) s.ideas = [];
+  if(!Array.isArray(s.wins)) s.wins = [];
+  if(!Array.isArray(s.reflections)) s.reflections = [];
   if(!s.skills || typeof s.skills !== "object") s.skills = {};
   SKILLS.forEach(function(name){ if(!s.skills[name]) s.skills[name] = {level:1, note:""}; });
   if(typeof s.focus !== "string") s.focus = "";
@@ -539,114 +533,42 @@ function ideaFromPattern(i){
   toast("🔁 Patroon vooringevuld in het stappenplan");
 }
 
-/* Signalen */
-function buildChips(){
-  var chips = document.getElementById("cat-chips");
-  if(chips){
-    chips.innerHTML = CATEGORIES.map(function(c){
-      return '<button class="chip'+(c===selectedCategory?" sel":"")+'" onclick="pickCategory(this,\''+esc(c).replace(/'/g,"\'")+'\')">'+esc(c)+'</button>';
-    }).join("");
-  }
-  var sel = document.getElementById("idea-category");
-  if(sel){
-    sel.innerHTML = '<option value="">Geen categorie</option>' + CATEGORIES.map(function(c){
-      return '<option value="'+esc(c)+'">'+esc(c)+'</option>';
-    }).join("");
-  }
+function cap(s){ s = String(s||"").trim().replace(/\.$/,""); return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
+function lowerFirst(s){ s = String(s||"").trim().replace(/\.$/,""); return s ? s.charAt(0).toLowerCase()+s.slice(1) : s; }
+/* Overzicht: signalen + ideeën + pitch in één kaart per onderwerp */
+function buildChips(){ /* oude losse formulieren zijn vervangen door het stappenplan */ }
+function categoryCounts(){
+  var counts = {};
+  state.signals.forEach(function(s){ if(s.category) counts[s.category] = (counts[s.category]||0)+1; });
+  return counts;
 }
-function pickCategory(el, cat){
-  selectedCategory = cat;
-  document.querySelectorAll("#cat-chips .chip").forEach(function(ch){ ch.classList.remove("sel"); });
-  el.classList.add("sel");
-}
-function addSignal(){
-  var textEl = document.getElementById("signal-text"); if(!textEl){ openWizard(); return; }
-  var text = textEl.value.trim();
-  if(!text){ toast("Typ eerst één zin"); return; }
-  state.signals.unshift({id:uid(), category:selectedCategory, text:text, ts:Date.now()});
-  textEl.value = "";
-  save(); renderAll();
-  var count = state.signals.filter(function(s){return s.category===selectedCategory;}).length;
-  toast(count>=3 ? "🔁 Patroon: "+selectedCategory+" nu "+count+"× gelogd" : "📡 Signaal opgeslagen");
-  dexSay(count>=3 ? "pattern" : "signal");
-}
-function deleteSignal(id){
-  state.signals = state.signals.filter(function(s){return s.id!==id;});
-  save(); renderAll();
-}
-function renderSignals(){
-  var el = document.getElementById("signal-list");
-  if(!state.signals.length){ el.innerHTML = '<div class="empty">Nog geen signalen. Start hierboven het stappenplan voor je eerste observatie.</div>'; return; }
-  el.innerHTML = state.signals.map(function(s){
-    return '<div class="item"><div class="row"><div>'+esc(s.text)+'</div>' +
-      '<button class="del" onclick="deleteSignal(\''+s.id+'\')" aria-label="Verwijderen">✕</button></div>' +
-      '<div class="meta"><span class="badge">'+esc(s.category)+'</span> · '+fmtDate(s.ts)+'</div></div>';
-  }).join("");
-}
-
-/* Ideeën */
 function ideaEvidence(idea){
   var linked = idea.category ? state.signals.filter(function(s){return s.category===idea.category;}).length : 0;
   return linked + (parseInt(idea.manual,10)||0);
-}
-function addIdea(){
-  if(!document.getElementById("idea-title")){ openWizard(); return; }
-  var title = document.getElementById("idea-title").value.trim();
-  if(!title){ toast("Geef je idee een titel"); return; }
-  state.ideas.push({
-    id:uid(), title:title,
-    impact:parseInt(document.getElementById("idea-impact").value,10),
-    effort:parseInt(document.getElementById("idea-effort").value,10),
-    category:document.getElementById("idea-category").value,
-    manual:parseInt(document.getElementById("idea-manual").value,10)||0,
-    status:"Idee", ts:Date.now()
-  });
-  document.getElementById("idea-title").value = "";
-  document.getElementById("idea-manual").value = "";
-  save(); renderAll(); toast("💡 Idee opgeslagen"); dexSay("idea");
-}
-function setIdeaStatus(id, status){
-  state.ideas.forEach(function(i){ if(i.id===id) i.status = status; });
-  save(); renderAll();
-  if(status==="Overgenomen") toast("🏆 Idee overgenomen, log het als win!");
-}
-function deleteIdea(id){
-  state.ideas = state.ideas.filter(function(i){return i.id!==id;});
-  save(); renderAll();
 }
 function statusBadge(status){
   var cls = status==="Overgenomen" ? "green" : status==="In test" ? "amber" : status==="Afgewezen" ? "red" : status==="Aankaarten" ? "" : "grey";
   return '<span class="badge '+cls+'">'+esc(status)+'</span>';
 }
-function renderIdeas(){
-  var el = document.getElementById("idea-list");
-  if(!state.ideas.length){ el.innerHTML = '<div class="empty">Nog geen ideeën. Maak er een vanuit een patroon op het dashboard.</div>'; return; }
-  var sorted = state.ideas.slice().sort(function(a,b){
-    var sa = a.impact/a.effort, sb = b.impact/b.effort;
-    if(sb!==sa) return sb-sa;
-    return ideaEvidence(b)-ideaEvidence(a);
-  });
-  el.innerHTML = sorted.map(function(i){
-    var score = (i.impact/i.effort).toFixed(1).replace(".",",");
-    var options = STATUSES.map(function(st){
-      return '<option value="'+st+'"'+(st===i.status?" selected":"")+'>'+st+'</option>';
-    }).join("");
-    return '<div class="item"><div class="row"><div><b>'+esc(i.title)+'</b></div><div class="score">'+score+'</div></div>' +
-      '<div class="meta">'+statusBadge(i.status)+' · impact '+i.impact+'/5 · moeite '+i.effort+'/5 · bewijs: '+ideaEvidence(i)+' signalen' +
-      (i.category ? ' ('+esc(i.category)+')' : '') + '</div>' +
-      '<div style="display:flex;gap:8px;align-items:center;margin-top:10px">' +
-      '<select style="flex:1;padding:9px" onchange="setIdeaStatus(\''+i.id+'\',this.value)">'+options+'</select>' +
-      '<button class="del" onclick="deleteIdea(\''+i.id+'\')" aria-label="Verwijderen">✕</button></div></div>';
-  }).join("");
+function pitchDataFor(signal, idea){
+  if(idea && idea.pitch && idea.pitch.problem && idea.pitch.proposal) return idea.pitch;
+  var category = (signal && signal.category) || (idea && idea.category) || "";
+  var problem = (signal && signal.text) || (idea && idea.problem) ||
+    (state.pitch && idea && state.pitch.proposal === idea.title ? state.pitch.problem : "") ||
+    (category ? "ik zie een terugkerend patroon bij " + category.toLowerCase() : "ik zie een verbeterkans in mijn werk");
+  var proofParts = [];
+  if(signal && signal.frequency) proofParts.push("dit komt " + signal.frequency + " voor");
+  if(signal && signal.proof) proofParts.push(signal.proof);
+  if(idea && ideaEvidence(idea) > 0) proofParts.push(ideaEvidence(idea) + " signalen gelogd" + (category ? " in de categorie " + category : ""));
+  if(!proofParts.length && state.pitch && idea && state.pitch.proposal === idea.title && state.pitch.proof) proofParts.push(state.pitch.proof);
+  var impact = idea ? (idea.impact||3) : (signal && signal.impact) || 3;
+  var gain = (state.pitch && idea && state.pitch.proposal === idea.title && state.pitch.gain) ? state.pitch.gain :
+    impact >= 4 ? "dit veel tijd en frustratie scheelt voor klanten en support" :
+    impact === 3 ? "dit merkbaar scheelt in herhaalwerk" : "dit een kleine maar fijne verbetering is";
+  return {problem:problem, proof:proofParts.join(", "), proposal:idea ? idea.title : "", gain:gain};
 }
-
-/* Pitch */
-function cap(s){ s = String(s||"").trim().replace(/\.$/,""); return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
-function lowerFirst(s){ s = String(s||"").trim().replace(/\.$/,""); return s ? s.charAt(0).toLowerCase()+s.slice(1) : s; }
-function generatePitch(data, silent){
-  var p = data || state.pitch || {problem:"",proof:"",proposal:"",gain:""};
-  if(!p.problem || !p.proposal){ toast("Vul minimaal probleem en voorstel in"); return; }
-  state.pitch = p; save();
+function pitchTextsFor(data){
+  var p = data || {problem:"",proof:"",proposal:"",gain:""};
   var test = "Mag ik dit twee weken testen en daarna laten zien wat het oplevert?";
   var oneLiner = cap(p.problem) + (p.proof ? " ("+lowerFirst(p.proof)+")" : "") + ". Mijn voorstel: " + lowerFirst(p.proposal) + (p.gain ? ", zodat " + lowerFirst(p.gain) : "") + ". " + test;
   var mail = "Hoi,\n\nIk wil iets aankaarten dat mij opvalt in mijn werk: " + lowerFirst(p.problem) + "." +
@@ -659,19 +581,25 @@ function generatePitch(data, silent){
     "\nVoorstel: " + lowerFirst(p.proposal) + "." +
     (p.gain ? "\nWinst: " + lowerFirst(p.gain) + "." : "") +
     "\n" + test + " En ik hoor graag hoe jij hiernaar kijkt en wat ik hiervan kan leren richting consultancy.";
-  var blocks = [["🗣️ Eén zin voor in een overleg", oneLiner],["✉️ Korte mail aan je teamleider", mail],["🤝 Pitch voor je 1-op-1", oneOnOne]];
-  window._pitchTexts = blocks.map(function(b){ return b[1]; });
-  document.getElementById("pitch-results").innerHTML = blocks.map(function(b,i){
-    return '<div class="card"><h2>'+b[0]+'</h2><div class="pitch-out">'+esc(b[1])+'</div>' +
-      '<button class="btn btn-ghost btn-small" onclick="copyPitch('+i+')">📋 Kopieer tekst</button></div>';
-  }).join("");
-  if(!silent){ toast("🎤 Pitch klaar"); dexSay("pitch"); }
+  return [["🗣️ Eén zin voor in een overleg", oneLiner],["✉️ Korte mail aan je teamleider", mail],["🤝 Pitch voor je 1-op-1", oneOnOne]];
 }
-function copyPitch(i){
-  var text = (window._pitchTexts||[])[i] || "";
+function generatePitch(data, silent){
+  var p = data || state.pitch || {problem:"",proof:"",proposal:"",gain:""};
+  if(!p.problem || !p.proposal) return [];
+  state.pitch = p; save();
+  if(!silent){ toast("🎤 Pitch klaar in Overzicht"); dexSay("pitch"); }
+  return pitchTextsFor(p);
+}
+function copyText(text){
   if(navigator.clipboard && navigator.clipboard.writeText){
-    navigator.clipboard.writeText(text).then(function(){ toast("📋 Gekopieerd"); }, function(){ fallbackCopy(text); });
+    navigator.clipboard.writeText(text).then(function(){ toast("📋 Gekopieerd"); dexSay("pitch"); }, function(){ fallbackCopy(text); });
   } else fallbackCopy(text);
+}
+function copyOverviewPitch(entryIdx, blockIdx){
+  var entry = (window._overviewEntries||[])[entryIdx];
+  if(!entry || !entry.idea) return;
+  var blocks = pitchTextsFor(pitchDataFor(entry.signal, entry.idea));
+  copyText(blocks[blockIdx||0][1]);
 }
 function fallbackCopy(text){
   var ta = document.createElement("textarea");
@@ -680,12 +608,139 @@ function fallbackCopy(text){
   try{ document.execCommand("copy"); toast("📋 Gekopieerd"); }catch(e){ toast("Kopiëren lukte niet, selecteer handmatig"); }
   document.body.removeChild(ta);
 }
-function renderPitchFields(){
-  ["problem","proof","proposal","gain"].forEach(function(k){
-    var el = document.getElementById("pitch-"+k);
-    if(el) el.value = (state.pitch && state.pitch[k]) || "";
+function overviewEntries(){
+  var usedSignals = {};
+  var entries = [];
+  state.ideas.forEach(function(idea){
+    var signal = null;
+    if(idea.signalId) signal = state.signals.filter(function(s){return s.id===idea.signalId;})[0] || null;
+    if(!signal && !idea.signalId){
+      /* Oude wizard-data was niet gekoppeld: koppel alleen bij dezelfde categorie vlak na elkaar opgeslagen. */
+      var candidates = state.signals.filter(function(s){
+        return !usedSignals[s.id] && s.category && s.category===idea.category && Math.abs((s.ts||0)-(idea.ts||0)) < 120000;
+      }).sort(function(a,b){ return Math.abs(a.ts-idea.ts)-Math.abs(b.ts-idea.ts); });
+      signal = candidates[0] || null;
+    }
+    if(signal) usedSignals[signal.id] = true;
+    entries.push({signal:signal, idea:idea, ts:Math.max(signal?signal.ts||0:0, idea.ts||0)});
+  });
+  state.signals.forEach(function(signal){
+    if(!usedSignals[signal.id]) entries.push({signal:signal, idea:null, ts:signal.ts||0});
+  });
+  return entries.sort(function(a,b){ return b.ts-a.ts; });
+}
+function deleteSignal(id){
+  var signal = state.signals.filter(function(s){return s.id===id;})[0];
+  state.ideas.forEach(function(i){
+    var wasPaired = i.signalId===id || (!i.signalId && signal && i.category===signal.category && Math.abs((i.ts||0)-(signal.ts||0)) < 120000);
+    if(wasPaired){ i.signalId = "__verwijderd__"; if(signal && !i.problem) i.problem = signal.text; }
+  });
+  state.signals = state.signals.filter(function(s){return s.id!==id;});
+  save(); renderAll(); toast("🗑️ Signaal verwijderd");
+}
+function deleteIdea(id){
+  state.ideas = state.ideas.filter(function(i){return i.id!==id;});
+  save(); renderAll(); toast("🗑️ Idee verwijderd");
+}
+function setIdeaStatus(id, status){
+  state.ideas.forEach(function(i){ if(i.id===id) i.status = status; });
+  save(); renderAll();
+  if(status==="Overgenomen") toast("🏆 Idee overgenomen, log het als win!");
+}
+function editOverview(entryIdx){
+  var entry = (window._overviewEntries||[])[entryIdx];
+  if(!entry) return;
+  var signal = entry.signal, idea = entry.idea;
+  openWizard({
+    editSignalId: signal ? signal.id : null,
+    editIdeaId: idea ? idea.id : null,
+    text: signal ? signal.text : (idea && idea.problem) || "",
+    category: (signal && signal.category) || (idea && idea.category) || CATEGORIES[0],
+    impact: idea ? idea.impact : (signal && signal.impact) || 0,
+    frequency: (signal && signal.frequency) || "",
+    proof: (signal && signal.proof) || "",
+    proposal: idea ? idea.title : "",
+    effort: idea ? idea.effort : 0
   });
 }
+function renderOverview(){
+  var summary = document.getElementById("pattern-summary");
+  var counts = categoryCounts();
+  var cats = Object.keys(counts).sort(function(a,b){ return counts[b]-counts[a]; });
+  if(summary){
+    summary.innerHTML = cats.length
+      ? '<div class="pattern-summary">' + cats.map(function(cat){
+          var alert = counts[cat] >= 3;
+          return '<span class="pattern-chip'+(alert?' alert-chip':'')+'">'+(alert?'🔁 Patroon · ':'')+esc(cat)+': '+counts[cat]+'×</span>';
+        }).join("") + '</div>'
+      : "";
+  }
+  var el = document.getElementById("overview-list");
+  if(!el) return;
+  var entries = overviewEntries();
+  window._overviewEntries = entries;
+  if(!entries.length){
+    el.innerHTML = '<div class="card"><div class="empty">Nog geen signalen of ideeën. Start hierboven het stappenplan voor je eerste observatie.</div></div>';
+    return;
+  }
+  el.innerHTML = entries.map(function(entry, idx){
+    var signal = entry.signal, idea = entry.idea;
+    var category = (signal && signal.category) || (idea && idea.category) || "";
+    var count = category ? (counts[category]||0) : 0;
+    var problem = signal ? signal.text : (idea && idea.problem) || "";
+    var impact = idea ? idea.impact : (signal && signal.impact);
+    var evidence = idea ? ideaEvidence(idea) : count;
+    var proofText = [signal && signal.frequency ? "komt " + signal.frequency + " voor" : "", signal && signal.proof ? signal.proof : ""].filter(Boolean).join(" · ");
+    var score = idea ? (idea.impact/idea.effort).toFixed(1).replace(".",",") : "";
+    var pitchHtml = "";
+    if(idea){
+      var blocks = pitchTextsFor(pitchDataFor(signal, idea));
+      pitchHtml = '<div class="pitch-out"><b>🎤 Pitch</b>\n' + esc(blocks[0][1]) + '</div>' +
+        '<div class="overview-actions"><button class="btn btn-ghost btn-small" onclick="copyOverviewPitch('+idx+',0)">📋 Kopieer pitch-tekst</button></div>' +
+        '<details class="pitch-more"><summary>Meer pitch-versies</summary>' +
+        blocks.slice(1).map(function(b, bi){
+          return '<div class="pitch-out"><b>'+b[0]+'</b>\n'+esc(b[1])+'</div>' +
+            '<button class="btn btn-ghost btn-small" onclick="copyOverviewPitch('+idx+','+(bi+1)+')">📋 Kopieer tekst</button>';
+        }).join("") + '</details>';
+    }
+    var statusHtml = "";
+    if(idea){
+      var options = STATUSES.map(function(st){
+        return '<option value="'+st+'"'+(st===idea.status?" selected":"")+'>'+st+'</option>';
+      }).join("");
+      statusHtml = '<select aria-label="Status van idee" onchange="setIdeaStatus(\''+idea.id+'\',this.value)">'+options+'</select>';
+    }
+    return '<div class="card overview-card">' +
+      '<div class="row" style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">' +
+        '<h3>' + esc(problem || (idea ? idea.title : "Signaal")) + '</h3>' +
+        (idea ? '<div class="score" title="Score impact ÷ moeite">'+score+'</div>' : '') +
+      '</div>' +
+      '<div class="meta" style="color:var(--muted);font-size:12px;margin-top:6px;line-height:1.6">' +
+        (category ? '<span class="badge">'+esc(category)+'</span> ' : '') +
+        (count>=3 ? '<span class="badge amber">🔁 Patroon '+count+'×</span> ' : count ? '<span class="badge grey">'+count+'× in categorie</span> ' : '') +
+        (idea ? statusBadge(idea.status)+' ' : '<span class="badge grey">Alleen signaal</span> ') +
+        '· ' + fmtDate(entry.ts) +
+      '</div>' +
+      '<div class="overview-grid">' +
+        '<div class="overview-field"><b>Probleem</b><span>'+esc(problem || "Niet apart vastgelegd")+'</span></div>' +
+        '<div class="overview-field"><b>Impact</b><span>'+(impact ? impact+'/5' : 'Nog niet ingevuld')+'</span></div>' +
+        '<div class="overview-field"><b>Frequentie / bewijs</b><span>'+esc(proofText || (evidence ? evidence+' signalen in deze categorie' : 'Nog geen bewijs vastgelegd'))+'</span></div>' +
+        '<div class="overview-field"><b>Idee / voorstel</b><span>'+esc(idea ? idea.title : 'Nog geen idee, bewerk deze kaart om er een toe te voegen')+'</span></div>' +
+        '<div class="overview-field"><b>Moeite</b><span>'+(idea ? idea.effort+'/5' : '—')+'</span></div>' +
+        '<div class="overview-field"><b>Status</b><span>'+esc(idea ? idea.status : 'Signaal gelogd')+'</span></div>' +
+      '</div>' +
+      pitchHtml +
+      '<div class="overview-actions">' + statusHtml +
+        '<button class="btn btn-ghost btn-small" onclick="editOverview('+idx+')">✏️ Bewerken</button>' +
+        (signal ? '<button class="btn btn-ghost btn-small" onclick="deleteSignal(\''+signal.id+'\')">🗑️ Signaal</button>' : '') +
+        (idea ? '<button class="btn btn-ghost btn-small" onclick="deleteIdea(\''+idea.id+'\')">🗑️ Idee</button>' : '') +
+      '</div>' +
+    '</div>';
+  }).join("");
+}
+function renderSignals(){ renderOverview(); }
+function renderIdeas(){ renderOverview(); }
+function renderPitchFields(){}
 
 /* Groei */
 function recordSkillHistory(){
@@ -843,7 +898,7 @@ function exportData(){
   var dateStr = now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
   var payload = {
     app: "werk-groei",
-    version: 5,
+    version: 6,
     exportedAt: now.toISOString(),
     data: state
   };
@@ -882,7 +937,6 @@ function importData(input){
     if(!confirm("Weet je zeker dat je wilt importeren? Je huidige gegevens in de app worden vervangen door de gegevens uit dit bestand.")) return;
     state = ensureState(data);
     save();
-    renderPitchFields();
     renderAll();
     switchTab("dashboard");
     toast("⬆️ Gegevens geïmporteerd");
@@ -990,7 +1044,8 @@ var wiz = null;
 function openWizard(prefill){
   prefill = prefill || {};
   wiz = {step:1, text:prefill.text||"", category:prefill.category||CATEGORIES[0],
-    impact:0, frequency:"", proof:"", proposal:prefill.proposal||"", effort:0, saved:false, pitchText:""};
+    impact:prefill.impact||0, frequency:prefill.frequency||"", proof:prefill.proof||"", proposal:prefill.proposal||"", effort:prefill.effort||0,
+    editSignalId:prefill.editSignalId||null, editIdeaId:prefill.editIdeaId||null, saved:false, pitchText:""};
   document.getElementById("wizard").classList.add("open");
   renderWizard(1);
 }
@@ -1052,26 +1107,47 @@ function wizCopyPitch(){
 function wizSave(){
   if(!wiz || wiz.saved) return;
   wizSync();
-  state.signals.unshift({id:uid(), category:wiz.category, text:wiz.text.trim(), ts:Date.now()});
   var hasIdea = !!wiz.proposal.trim();
+  var signal = wiz.editSignalId ? state.signals.filter(function(s){return s.id===wiz.editSignalId;})[0] : null;
+  if(signal){
+    signal.category = wiz.category; signal.text = wiz.text.trim();
+    signal.impact = wiz.impact||3; signal.frequency = wiz.frequency; signal.proof = wiz.proof.trim();
+  } else {
+    signal = {id:uid(), category:wiz.category, text:wiz.text.trim(), ts:Date.now(),
+      impact:wiz.impact||3, frequency:wiz.frequency, proof:wiz.proof.trim()};
+    state.signals.unshift(signal);
+  }
+  var idea = wiz.editIdeaId ? state.ideas.filter(function(i){return i.id===wiz.editIdeaId;})[0] : null;
   if(hasIdea){
-    state.ideas.push({id:uid(), title:wiz.proposal.trim(), impact:wiz.impact||3, effort:wiz.effort||2,
-      category:wiz.category, manual:0, status:"Idee", ts:Date.now()});
+    if(idea){
+      idea.title = wiz.proposal.trim(); idea.impact = wiz.impact||3; idea.effort = wiz.effort||2;
+      idea.category = wiz.category; idea.signalId = signal.id; idea.problem = wiz.text.trim(); idea.pitch = wizPitch();
+    } else {
+      idea = {id:uid(), title:wiz.proposal.trim(), impact:wiz.impact||3, effort:wiz.effort||2,
+        category:wiz.category, manual:0, status:"Idee", ts:Date.now(), signalId:signal.id,
+        problem:wiz.text.trim(), pitch:wizPitch()};
+      state.ideas.push(idea);
+    }
     state.pitch = wizPitch();
+  } else if(idea){
+    state.ideas = state.ideas.filter(function(i){return i.id!==idea.id;});
   }
   wiz.saved = true;
   save(); renderAll();
-  if(hasIdea) generatePitch(state.pitch, true);
   var count = state.signals.filter(function(s){return s.category===wiz.category;}).length;
   wiz.patternCount = count;
   renderWizard(1);
-  toast(count>=3 ? "🔁 Patroon: "+wiz.category+" nu "+count+"× gelogd" : "✅ Opgeslagen");
+  toast(count>=3 ? "🔁 Patroon: "+wiz.category+" nu "+count+"× gelogd" : "✅ Opgeslagen in Overzicht");
   dexSay(count>=3 ? "pattern" : (hasIdea ? "idea" : "signal"));
 }
 function wizDone(){
   closeWizard();
+  switchTab("overzicht");
+  toast("✅ Klaar, je kaart staat in Overzicht");
+}
+function wizDoneDashboard(){
+  closeWizard();
   switchTab("dashboard");
-  toast("✅ Klaar, terug op je dashboard");
 }
 function renderWizard(dir){
   if(!wiz) return;
@@ -1118,7 +1194,7 @@ function renderWizard(dir){
   } else {
     var hasIdea = !!wiz.proposal.trim();
     html = '<h2>' + (wiz.saved ? '✅ Klaar!' : 'Klopt dit zo?') + '</h2><p class="sub">' +
-      (wiz.saved ? 'Opgeslagen als signaal' + (hasIdea ? ' én idee. Je pitch staat ook klaar in de Pitch-tab.' : '.') +
+      (wiz.saved ? 'Opgeslagen als signaal' + (hasIdea ? ' én idee. Je pitch staat ook klaar in de Overzicht-tab.' : '.') +
         (wiz.patternCount>=3 ? ' Let op: dit is nu een patroon ('+wiz.patternCount+'× in deze categorie), sterk bewijs om aan te kaarten.' : '')
         : 'Controleer je stappenplan en sla op. Terug kan altijd.') + '</p>' +
       '<div class="summary-row"><b>Probleem</b>'+esc(wiz.text)+'<div class="muted">'+esc(wiz.category)+'</div></div>' +
@@ -1127,7 +1203,7 @@ function renderWizard(dir){
                : '<div class="summary-row"><b>Jouw idee</b><span class="muted">Nog geen idee, alleen het signaal wordt opgeslagen.</span></div>') +
       (hasIdea ? '<button class="btn btn-ghost" onclick="wizCopyPitch()">📋 Kopieer pitch-tekst</button>' : '') +
       (wiz.saved
-        ? '<div class="wiz-actions"><button class="btn" onclick="wizDone()">Terug naar dashboard</button></div>'
+        ? '<div class="wiz-actions"><button class="wiz-back" onclick="wizDoneDashboard()">Dashboard</button><button class="btn" onclick="wizDone()">Bekijk in Overzicht</button></div>'
         : '<div class="wiz-actions"><button class="wiz-back" onclick="wizGo(3)">← Terug</button>' +
           '<button class="btn" onclick="wizSave()">Opslaan ✓</button></div>');
   }
@@ -1139,14 +1215,12 @@ function renderWizard(dir){
 }
 
 function renderAll(){
-  renderDashboard(); renderSignals(); renderIdeas(); renderSkills(); renderReflections(); renderWins();
+  renderDashboard(); renderOverview(); renderSkills(); renderReflections(); renderWins();
 }
 save();
 buildNav();
 buildChips();
-renderPitchFields();
 renderAll();
-if(state.pitch && state.pitch.problem && state.pitch.proposal) generatePitch(state.pitch, true);
 switchTab("dashboard");
 
 /* ---------- Dex easter egg (niet verbonden, puur voor de leuk) ---------- */
