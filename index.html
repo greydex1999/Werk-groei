@@ -65,6 +65,15 @@ button{font-family:inherit;cursor:pointer;border:none;border-radius:12px;padding
 .pitch-out{white-space:pre-wrap;background:var(--card2);border-radius:12px;padding:14px;font-size:14px;line-height:1.55;margin-top:8px}
 .warnbox{background:#241c0c;border:1px solid #5a4310;color:#ffd58a;border-radius:12px;padding:11px 13px;font-size:13px;line-height:1.45;margin-bottom:14px}
 .empty{color:var(--muted);font-size:14px;text-align:center;padding:18px 8px}
+.challenge-text{font-size:17px;font-weight:700;line-height:1.45;margin:6px 0}
+.challenge-meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chart-wrap{width:100%;overflow:hidden}
+.chart-wrap svg{width:100%;height:auto;display:block}
+.legend{display:grid;grid-template-columns:1fr 1fr;gap:7px 12px;margin-top:10px;font-size:12.5px}
+.legend div{display:flex;align-items:center;gap:7px;min-width:0}
+.legend i{width:18px;height:4px;border-radius:99px;flex:none}
+.legend span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.version{text-align:center;color:var(--muted);font-size:12px;margin:4px 0 10px}
 nav{position:fixed;left:0;right:0;bottom:0;background:rgba(13,18,29,.96);backdrop-filter:blur(10px);border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(6,1fr);padding:6px 2px calc(6px + env(safe-area-inset-bottom));z-index:10}
 nav button{background:none;color:var(--muted);font-size:10.5px;font-weight:600;padding:7px 1px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px}
 nav button .ico{font-size:19px;line-height:1}
@@ -100,6 +109,7 @@ nav button.active{color:var(--accent)}
       <div class="stat"><b id="st-wins">0</b><span>wins</span></div>
     </div>
   </div>
+  <div class="card" id="challenge-card"></div>
   <div id="pattern-alerts"></div>
   <div class="card">
     <h2>🎯 Focus van de week</h2>
@@ -128,6 +138,7 @@ nav button.active{color:var(--accent)}
       <textarea id="week-summary-text" readonly style="min-height:180px"></textarea>
     </div>
   </div>
+  <p class="version">Versie 2 · 2 januari 2027</p>
 </section>
 
 <section class="tab" id="tab-signalen">
@@ -187,6 +198,11 @@ nav button.active{color:var(--accent)}
 
 <section class="tab" id="tab-groei">
   <div class="card">
+    <h2>📈 Groei over tijd</h2>
+    <p class="muted">Je 6 skills per week, van niveau 1 tot 5. Mooi om mee te nemen naar je 1-op-1. Pas je niveau hieronder aan, dan komt er automatisch een nieuw meetpunt bij.</p>
+    <div id="growth-chart"></div>
+  </div>
+  <div class="card">
     <h2>Consultancy-groei</h2>
     <p class="muted">Niveau 1 = beginner, 5 = expert. Zet er bewijs bij: wat heb je gedaan om te groeien?</p>
     <div id="skill-list"></div>
@@ -228,20 +244,75 @@ nav button.active{color:var(--accent)}
 var CATEGORIES = ["Terugkerend incident","Klant richt iets verkeerd in","Uitleg steeds opnieuw typen","Hulp gevraagd aan collega","Product werkt onlogisch","Wetgeving/cao-vraag","Compliment/tevreden klant"];
 var STATUSES = ["Idee","Aankaarten","In test","Overgenomen","Afgewezen"];
 var SKILLS = ["HRM-kennis","Payroll-kennis","Klantgesprekken","Inrichting/implementatie","Presenteren","Productkennis"];
+var SKILL_COLORS = ["#4f8cff","#22c58b","#ffb020","#ff5a6e","#b78cff","#2dd4ee"];
+var CHALLENGES = [
+  "Stel vandaag in één klantgesprek een extra waarom-vraag voordat je de oplossing geeft.",
+  "Vat vandaag één gesprek samen in 2 zinnen en check of de klant het daarmee eens is.",
+  "Spot vandaag één patroon: welke vraag kwam al eerder voorbij? Log het als signaal.",
+  "Leg vandaag één HRM- of payrollbegrip uit in gewone taal, zonder vakjargon.",
+  "Vraag vandaag aan een collega hoe hij of zij een lastig incident aanpakt en onthoud één truc.",
+  "Schrijf vandaag één standaardantwoord korter en duidelijker dan je normaal zou doen.",
+  "Check vandaag bij één klant of de inrichting klopt met wat ze echt willen bereiken, niet alleen wat ze vragen.",
+  "Benoem vandaag in een gesprek eerst de impact voor de klant en daarna pas de technische oplossing.",
+  "Zoek vandaag één ding uit over verlof, verzuim of cao dat je nog niet zeker wist.",
+  "Zoek vandaag één payroll-onderwerp uit, zoals loonheffing, pensioen of een correctie achteraf.",
+  "Maak vandaag van één terugkerende vraag een idee voor een kenniskaart in deze app.",
+  "Stel vandaag één open vraag aan je teamleider of een senior collega en luister echt naar het antwoord.",
+  "Controleer vandaag één inrichting extra: staat alles zo dat het volgende maand ook goed gaat?",
+  "Geef vandaag één collega een concreet compliment over iets dat je echt zag gebeuren.",
+  "Schrijf vandaag op wat de kern van één incident was in één zin, zonder klantnaam.",
+  "Vraag vandaag door tot je de echte oorzaak hebt: waarom, waarom, waarom?",
+  "Presenteer vandaag in je hoofd een idee in 30 seconden: probleem, bewijs, voorstel, winst.",
+  "Kijk vandaag één keer mee over de schouder van je eigen werk: wat zou een consultant hier adviseren?",
+  "Leg vandaag aan jezelf uit hoe een proces in AFAS loopt, van begin tot eind, hardop of op papier.",
+  "Noteer vandaag één win, hoe klein ook, in je win-logboek.",
+  "Stel vandaag één vraag die begint met 'wat zou er gebeuren als...' om mee te denken met de klant.",
+  "Check vandaag of er een signaal in je app 3 keer voorkomt en maak er een idee van.",
+  "Bereid vandaag één gesprek voor met drie punten: probleem, wat je al weet, volgende stap.",
+  "Vraag vandaag aan het einde van een gesprek: 'Is er nog iets anders waar ik mee kan helpen?'"
+];
+var WEEKEND_CHALLENGES = [
+  "Rustig weekend: denk 2 minuten na over één ding waar je deze week trots op was. Meer hoeft niet.",
+  "Rustig weekend: geen werk nodig. Als je zin hebt, kijk even naar je wins van deze week.",
+  "Rustig weekend: bedenk één kleine focus voor maandag en laat het daarna los.",
+  "Rustig weekend: opladen is ook groei. Maandag staat er weer een nieuwe uitdaging klaar."
+];
 var TABS = [["dashboard","🏠","Overzicht"],["signalen","📡","Signalen"],["ideeen","💡","Ideeën"],["pitch","🎤","Pitch"],["groei","📈","Groei"],["week","🗓️","Week"]];
 var STOPWORDS = {"deze":1,"weer":1,"steeds":1,"klant":1,"klanten":1,"dezeweek":1,"week":1,"keer":1,"vandaag":1,"moest":1,"heb":1,"een":1,"het":1,"van":1,"voor":1,"met":1,"naar":1,"over":1,"deze":1,"zijn":1,"wordt":1,"kunnen":1,"moeten":1,"elke":1,"zelfde":1,"opnieuw":1,"gevraagd":1};
 
 var state = load();
 var selectedCategory = CATEGORIES[0];
 
+function dateKey(d){
+  d = d || new Date();
+  var pad = function(n){ return (n<10?"0":"")+n; };
+  return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
+}
+function skillSnapshot(skills){
+  var levels = {};
+  SKILLS.forEach(function(name){ levels[name] = (skills[name] && skills[name].level) || 1; });
+  return levels;
+}
+function ensureState(s){
+  if(!s.skills || typeof s.skills !== "object") s.skills = {};
+  SKILLS.forEach(function(name){ if(!s.skills[name]) s.skills[name] = {level:1, note:""}; });
+  if(typeof s.focus !== "string") s.focus = "";
+  if(!s.pitch || typeof s.pitch !== "object") s.pitch = {problem:"",proof:"",proposal:"",gain:""};
+  if(!Array.isArray(s.skillHistory) || !s.skillHistory.length){
+    s.skillHistory = [{date:dateKey(), levels:skillSnapshot(s.skills)}];
+  }
+  if(!s.challenges || typeof s.challenges !== "object") s.challenges = {done:{}};
+  if(!s.challenges.done || typeof s.challenges.done !== "object") s.challenges.done = {};
+  return s;
+}
 function load(){
   try{
     var raw = localStorage.getItem("werk-groei-v2");
-    if(raw){ var s = JSON.parse(raw); if(s && s.signals) return s; }
+    if(raw){ var s = JSON.parse(raw); if(s && s.signals) return ensureState(s); }
   }catch(e){}
   var skills = {};
   SKILLS.forEach(function(name){ skills[name] = {level:1, note:""}; });
-  return {signals:[], ideas:[], wins:[], reflections:[], skills:skills, focus:"", pitch:{problem:"",proof:"",proposal:"",gain:""}};
+  return ensureState({signals:[], ideas:[], wins:[], reflections:[], skills:skills, focus:"", pitch:{problem:"",proof:"",proposal:"",gain:""}});
 }
 function save(){ localStorage.setItem("werk-groei-v2", JSON.stringify(state)); }
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
@@ -295,8 +366,49 @@ function findPatterns(){
   return patterns.sort(function(a,b){ return b.count-a.count; });
 }
 
+/* Dagelijkse micro-uitdaging */
+function challengeForDate(d){
+  var day = d.getDay();
+  var ordinal = Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000);
+  if(day === 0 || day === 6) return {text:WEEKEND_CHALLENGES[Math.abs(ordinal) % WEEKEND_CHALLENGES.length], weekend:true};
+  return {text:CHALLENGES[Math.abs(ordinal) % CHALLENGES.length], weekend:false};
+}
+function challengeStreak(){
+  var streak = 0;
+  var d = new Date(); d.setHours(0,0,0,0);
+  for(var i=0;i<370;i++){
+    var day = d.getDay();
+    if(day !== 0 && day !== 6){
+      if(state.challenges.done[dateKey(d)]) streak++;
+      else if(i !== 0) break;
+    }
+    d.setDate(d.getDate()-1);
+  }
+  return streak;
+}
+function toggleChallenge(){
+  var key = dateKey();
+  if(state.challenges.done[key]) delete state.challenges.done[key];
+  else { state.challenges.done[key] = true; dexSay("challenge"); }
+  save(); renderDashboard();
+}
+function renderChallenge(){
+  var el = document.getElementById("challenge-card");
+  if(!el) return;
+  var c = challengeForDate(new Date());
+  var done = !!state.challenges.done[dateKey()];
+  var total = Object.keys(state.challenges.done).length;
+  el.innerHTML = '<h2>' + (c.weekend ? '🌿 Micro-uitdaging (weekend)' : '⚡ Micro-uitdaging van vandaag') + '</h2>' +
+    '<div class="challenge-text">' + esc(c.text) + '</div>' +
+    '<div class="challenge-meta"><span class="badge amber">🔥 Streak: ' + challengeStreak() + ' werkdag' + (challengeStreak()===1?'':'en') + '</span>' +
+    '<span class="badge">✅ Totaal gedaan: ' + total + '</span></div>' +
+    '<button class="btn ' + (done ? 'btn-ghost' : 'btn-green') + '" onclick="toggleChallenge()">' +
+    (done ? '✓ Gedaan vandaag — tik om terug te zetten' : 'Afvinken als gedaan') + '</button>';
+}
+
 /* Dashboard */
 function renderDashboard(){
+  renderChallenge();
   var sow = startOfWeek();
   document.getElementById("st-signals").textContent = state.signals.filter(function(s){return s.ts>=sow;}).length;
   document.getElementById("st-ideas").textContent = state.ideas.filter(function(i){return i.status!=="Afgewezen";}).length;
@@ -478,17 +590,86 @@ function renderPitchFields(){
 }
 
 /* Groei */
+function recordSkillHistory(){
+  ensureState(state);
+  var key = dateKey();
+  var entry = null;
+  state.skillHistory.forEach(function(h){ if(h.date === key) entry = h; });
+  if(entry) entry.levels = skillSnapshot(state.skills);
+  else state.skillHistory.push({date:key, levels:skillSnapshot(state.skills)});
+  state.skillHistory.sort(function(a,b){ return a.date < b.date ? -1 : 1; });
+}
 function changeSkill(name, delta){
   var sk = state.skills[name] || {level:1, note:""};
+  var old = sk.level;
   sk.level = Math.min(5, Math.max(1, sk.level + delta));
   state.skills[name] = sk;
+  if(sk.level !== old) recordSkillHistory();
   save(); renderSkills();
+}
+function weeklySkillPoints(){
+  ensureState(state);
+  var byWeek = {};
+  state.skillHistory.slice().sort(function(a,b){ return a.date < b.date ? -1 : 1; }).forEach(function(h){
+    var parts = String(h.date).split("-");
+    var d = new Date(parseInt(parts[0],10), parseInt(parts[1],10)-1, parseInt(parts[2],10));
+    var dow = (d.getDay()+6)%7;
+    d.setDate(d.getDate()-dow);
+    byWeek[dateKey(d)] = h;
+  });
+  return Object.keys(byWeek).sort().map(function(k){ return byWeek[k]; });
+}
+function renderGrowthChart(){
+  var el = document.getElementById("growth-chart");
+  if(!el) return;
+  var points = weeklySkillPoints();
+  var W=340,H=190,pl=26,pr=12,pt=12,pb=30;
+  var iw=W-pl-pr, ih=H-pt-pb;
+  var x = function(i){ return points.length===1 ? pl+iw/2 : pl + iw*i/(points.length-1); };
+  var y = function(v){ return pt + ih*(5-v)/4; };
+  var svg = '<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Groei-grafiek per skill">';
+  for(var v=1;v<=5;v++){
+    svg += '<line x1="'+pl+'" y1="'+y(v)+'" x2="'+(W-pr)+'" y2="'+y(v)+'" stroke="#263148" stroke-width="1"/>' +
+      '<text x="'+(pl-6)+'" y="'+(y(v)+4)+'" fill="#93a1b8" font-size="11" text-anchor="end">'+v+'</text>';
+  }
+  SKILLS.forEach(function(name, si){
+    var color = SKILL_COLORS[si % SKILL_COLORS.length];
+    if(points.length > 1){
+      var pts = points.map(function(p,i){ return x(i).toFixed(1)+","+y((p.levels&&p.levels[name])||1).toFixed(1); }).join(" ");
+      svg += '<polyline points="'+pts+'" fill="none" stroke="'+color+'" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>';
+    }
+    points.forEach(function(p,i){
+      svg += '<circle cx="'+x(i).toFixed(1)+'" cy="'+y((p.levels&&p.levels[name])||1).toFixed(1)+'" r="3.5" fill="'+color+'"/>';
+    });
+  });
+  var fmtShort = function(ds){
+    var p = String(ds).split("-");
+    return new Date(parseInt(p[0],10),parseInt(p[1],10)-1,parseInt(p[2],10)).toLocaleDateString("nl-NL",{day:"numeric",month:"short"});
+  };
+  svg += '<text x="'+x(0)+'" y="'+(H-8)+'" fill="#93a1b8" font-size="11" text-anchor="middle">'+fmtShort(points[0].date)+'</text>';
+  if(points.length > 1){
+    svg += '<text x="'+x(points.length-1)+'" y="'+(H-8)+'" fill="#93a1b8" font-size="11" text-anchor="middle">'+fmtShort(points[points.length-1].date)+'</text>';
+  }
+  svg += '</svg>';
+  var first = points[0], last = points[points.length-1];
+  var legend = SKILLS.map(function(name, si){
+    var cur = (last.levels&&last.levels[name])||1;
+    var start = (first.levels&&first.levels[name])||1;
+    var delta = cur-start;
+    var deltaTxt = points.length>1 ? (delta>0 ? ' (+'+delta+')' : delta<0 ? ' ('+delta+')' : ' (±0)') : '';
+    return '<div><i style="background:'+SKILL_COLORS[si % SKILL_COLORS.length]+'"></i><span>'+esc(name)+' · '+cur+'/5'+deltaTxt+'</span></div>';
+  }).join("");
+  var note = points.length===1
+    ? '<p class="muted">Dit is je eerste meetpunt ('+fmtShort(first.date)+'). Pas volgende week je niveaus opnieuw aan, dan zie je hier echte lijnen groeien.</p>'
+    : '<p class="muted">'+points.length+' meetpunten, van '+fmtShort(first.date)+' tot '+fmtShort(last.date)+'. Tussen haakjes: groei sinds je eerste meting.</p>';
+  el.innerHTML = '<div class="chart-wrap">'+svg+'</div><div class="legend">'+legend+'</div>'+note;
 }
 function saveSkillNote(name, note){
   var sk = state.skills[name] || {level:1, note:""};
   sk.note = note; state.skills[name] = sk; save();
 }
 function renderSkills(){
+  renderGrowthChart();
   document.getElementById("skill-list").innerHTML = SKILLS.map(function(name){
     var sk = state.skills[name] || {level:1, note:""};
     var dots = "";
@@ -564,7 +745,7 @@ function exportData(){
   var dateStr = now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
   var payload = {
     app: "werk-groei",
-    version: 2,
+    version: 3,
     exportedAt: now.toISOString(),
     data: state
   };
@@ -601,13 +782,7 @@ function importData(input){
     }
     if(!data){ toast("❌ Ongeldig bestand: geen werk-groei gegevens"); return; }
     if(!confirm("Weet je zeker dat je wilt importeren? Je huidige gegevens in de app worden vervangen door de gegevens uit dit bestand.")) return;
-    if(!data.skills || typeof data.skills !== "object") data.skills = {};
-    SKILLS.forEach(function(name){
-      if(!data.skills[name]) data.skills[name] = {level:1, note:""};
-    });
-    if(typeof data.focus !== "string") data.focus = "";
-    if(!data.pitch || typeof data.pitch !== "object") data.pitch = {problem:"",proof:"",proposal:"",gain:""};
-    state = data;
+    state = ensureState(data);
     save();
     renderPitchFields();
     renderAll();
@@ -667,6 +842,16 @@ function buildWeekSummary(){
     lines.push("- Geen wins gelogd deze week.");
   }
   lines.push("");
+  lines.push("Micro-uitdagingen: streak " + challengeStreak() + " werkdagen, totaal " + Object.keys(state.challenges.done).length + " gedaan.");
+  var pts = weeklySkillPoints();
+  lines.push("Skill-groei (" + pts.length + " meetpunt" + (pts.length===1?"":"en") + "):");
+  SKILLS.forEach(function(name){
+    var cur = (state.skills[name] && state.skills[name].level) || 1;
+    var start = (pts[0].levels && pts[0].levels[name]) || 1;
+    var d = cur - start;
+    lines.push("- " + name + ": " + cur + "/5" + (pts.length>1 ? " (" + (d>0?"+":"") + d + " sinds eerste meting)" : ""));
+  });
+  lines.push("");
   lines.push("Laatste weekreflectie:");
   var r = state.reflections.slice().sort(function(a,b){ return b.ts-a.ts; })[0];
   if(r){
@@ -704,6 +889,7 @@ function copyWeekSummary(){
 function renderAll(){
   renderDashboard(); renderSignals(); renderIdeas(); renderSkills(); renderReflections(); renderWins();
 }
+save();
 buildNav();
 buildChips();
 renderPitchFields();
@@ -753,6 +939,11 @@ var DEX_QUOTES = {
     "Reflectie opgeslagen. Even stilstaan om vooruit te gaan.",
     "Week afgesloten als een professional.",
     "Mooi. Wie reflecteert, groeit dubbel zo snel."
+  ],
+  challenge: [
+    "Uitdaging afgevinkt. Kleine stappen, grote consultant.",
+    "Streak levend gehouden. Dex is trots, in robottermen.",
+    "Gedaan. Zo bouw je elke dag een beetje groei op."
   ],
   export: [
     "Export klaar. Stuur hem naar mij en we kijken samen.",
