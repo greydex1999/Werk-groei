@@ -135,6 +135,42 @@ nav button.active .ico{transform:scale(1.14) translateY(-1px)}
   .chart-wrap circle{opacity:1}
 }
 
+
+/* Stappenplan (wizard) */
+.start-card{background:linear-gradient(160deg,var(--afas-blue-light),var(--afas-blue));color:#fff;border:none}
+.start-card h2{color:#fff;font-size:20px}
+.start-card .muted{color:rgba(255,255,255,.9)}
+.start-btn{background:#fff;color:var(--afas-blue);width:100%;margin-top:14px;padding:16px;font-size:17px;box-shadow:0 8px 20px rgba(0,40,80,.25)}
+.wizard{position:fixed;inset:0;z-index:50;display:none;background:rgba(26,31,36,.38);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));overflow-y:auto}
+.wizard.open{display:block;animation:wizFade .35s var(--ease) both}
+@keyframes wizFade{from{opacity:0}to{opacity:1}}
+.wizard-sheet{max-width:560px;margin:0 auto;background:#fff;border:1px solid var(--border);border-radius:24px;padding:20px;box-shadow:0 24px 60px rgba(0,60,110,.28);animation:wizUp .45s var(--ease) both}
+@keyframes wizUp{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:none}}
+.wiz-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wiz-step-label{font-size:13px;font-weight:700;color:var(--afas-blue)}
+.wiz-close{background:var(--card2);color:var(--muted);width:38px;height:38px;border-radius:50%;padding:0;font-size:17px;flex:none}
+.wiz-progress{height:8px;background:var(--afas-blue-pale);border-radius:99px;margin:12px 0 18px;overflow:hidden}
+.wiz-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--afas-blue-light),var(--afas-blue));border-radius:99px;transition:width .45s var(--ease)}
+.wiz-body{animation:tabIn .45s var(--ease) both}
+.wiz-body h2{font-size:23px;margin:0 0 6px;color:var(--text);letter-spacing:-.3px}
+.wiz-body .sub{color:var(--muted);font-size:14px;line-height:1.45;margin:0 0 14px}
+.wiz-body textarea{min-height:96px;font-size:17px}
+.big-opts{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:10px 0}
+.big-opt{background:#fff;border:2px solid var(--border);color:var(--afas-blue);padding:16px 2px;font-size:20px;border-radius:16px}
+.big-opt small{display:block;font-size:10px;color:var(--muted);font-weight:600;margin-top:3px}
+.big-opt.sel{background:var(--afas-blue);border-color:var(--afas-blue);color:#fff;transform:scale(1.04)}
+.big-opt.sel small{color:rgba(255,255,255,.9)}
+.freq-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.freq-opt{background:#fff;border:2px solid var(--border);color:var(--text);padding:14px 8px;border-radius:16px;font-size:15px}
+.freq-opt.sel{background:var(--afas-blue-pale);border-color:var(--afas-blue);color:var(--afas-blue)}
+.wiz-actions{display:flex;gap:10px;margin-top:18px}
+.wiz-actions .btn{margin-top:0;flex:1;padding:15px}
+.wiz-back{background:#fff;color:var(--afas-blue);border:1px solid var(--afas-blue);flex:0 0 96px;padding:15px}
+.wiz-skip{display:block;margin:12px auto 0;background:none;color:var(--muted);font-size:14px;padding:8px}
+.summary-row{background:var(--card2);border:1px solid var(--afas-blue-pale);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.summary-row b{display:block;font-size:12px;color:var(--afas-blue);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px}
+@media (prefers-reduced-motion:reduce){.wizard.open,.wizard-sheet,.wiz-body{animation:none}}
+
   /* Dex easter egg */
   .dex-wrap{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:60;width:54px;height:54px}
   .dex-btn{width:54px;height:54px;border-radius:50%;padding:0;overflow:hidden;border:2px solid var(--afas-blue);box-shadow:0 6px 18px rgba(0,95,170,.25);background:#fff;cursor:pointer;animation:dexBob 3.2s ease-in-out infinite}
@@ -155,6 +191,11 @@ nav button.active .ico{transform:scale(1.14) translateY(-1px)}
 <main>
 
 <section class="tab active" id="tab-dashboard">
+  <div class="card start-card">
+    <h2>Waar begin je?</h2>
+    <p class="muted">Eén stappenplan voor alles: probleem → impact → jouw idee → klaar. Je wordt automatisch doorgeleid, één ding tegelijk.</p>
+    <button class="start-btn" onclick="openWizard()">+ Nieuw signaal / idee starten</button>
+  </div>
   <div class="card">
     <h2>Deze week</h2>
     <div class="stats">
@@ -166,44 +207,18 @@ nav button.active .ico{transform:scale(1.14) translateY(-1px)}
   <div class="card" id="challenge-card"></div>
   <div id="pattern-alerts"></div>
   <div class="card">
-    <h2>🎯 Focus van de week</h2>
-    <p class="muted">Eén ding dat je deze week wilt aankaarten, leren of laten zien.</p>
-    <input type="text" id="focus-input" placeholder="Bijv. kenniskaart voorstellen over verlofcorrecties">
-    <button class="btn btn-green" onclick="saveFocus()">Focus opslaan</button>
-  </div>
-  <div class="card">
-    <h2>⚡ Snel signaal loggen</h2>
-    <p class="muted">10 seconden. Eén zin is genoeg, het patroon telt.</p>
-    <button class="btn" onclick="switchTab('signalen')">+ Signaal loggen</button>
-  </div>
-  <div class="card">
     <h2>🏆 Laatste win</h2>
     <div id="dash-last-win" class="muted">Nog geen wins gelogd. Elk compliment of opgelost lastig incident telt.</div>
   </div>
-  <div class="card">
-    <h2>🤝 Delen met Maatje</h2>
-    <p class="muted">Exporteer je gegevens als JSON-bestand en stuur het naar Maatje, of kopieer een leesbaar weekoverzicht om in de chat te plakken. Importeren vervangt je huidige gegevens.</p>
-    <button class="btn" onclick="exportData()">⬇️ Exporteer gegevens</button>
-    <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">⬆️ Importeer gegevens</button>
-    <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importData(this)">
-    <button class="btn btn-green" onclick="copyWeekSummary()">📋 Kopieer weekoverzicht</button>
-    <div id="week-summary-fallback" style="display:none;margin-top:12px">
-      <label>Kopieer deze tekst handmatig:</label>
-      <textarea id="week-summary-text" readonly style="min-height:180px"></textarea>
-    </div>
-  </div>
-  <p class="version">Versie 4 · 2 januari 2027</p>
+  <p class="version">Versie 5 · 2 januari 2027</p>
 </section>
 
 <section class="tab" id="tab-signalen">
   <div class="warnbox">⚠️ Zet <b>geen klantnamen of gevoelige klantgegevens</b> in deze app. Log alleen het patroon, niet de klant.</div>
   <div class="card">
-    <h2>Signaal loggen</h2>
-    <label>Categorie</label>
-    <div class="chips" id="cat-chips"></div>
-    <label>Wat viel je op? (één zin)</label>
-    <input type="text" id="signal-text" placeholder="Bijv. derde klant deze week met fout in verlofsaldo na correctie">
-    <button class="btn btn-green" onclick="addSignal()">Signaal opslaan</button>
+    <h2>Nieuw signaal</h2>
+    <p class="muted">Start het stappenplan: eerst het probleem, daarna automatisch impact en jouw idee.</p>
+    <button class="btn" onclick="openWizard()">+ Nieuw signaal / idee starten</button>
   </div>
   <div class="card">
     <h2>Mijn signalen</h2>
@@ -213,18 +228,9 @@ nav button.active .ico{transform:scale(1.14) translateY(-1px)}
 
 <section class="tab" id="tab-ideeen">
   <div class="card">
-    <h2>Idee toevoegen</h2>
-    <label>Titel</label>
-    <input type="text" id="idea-title" placeholder="Bijv. kenniskaart: verlofsaldo corrigeren">
-    <label>Impact (wat levert het op?)</label>
-    <div class="range-row"><input type="range" id="idea-impact" min="1" max="5" value="3" oninput="document.getElementById('impact-val').textContent=this.value"><span class="range-val" id="impact-val">3</span></div>
-    <label>Moeite (hoe groot is de verandering?)</label>
-    <div class="range-row"><input type="range" id="idea-effort" min="1" max="5" value="2" oninput="document.getElementById('effort-val').textContent=this.value"><span class="range-val" id="effort-val">2</span></div>
-    <label>Bewijs: koppel aan signaal-categorie</label>
-    <select id="idea-category"><option value="">Geen categorie</option></select>
-    <label>Extra bewijs (handmatig aantal, bijv. incidenten geteld)</label>
-    <input type="text" id="idea-manual" inputmode="numeric" placeholder="0">
-    <button class="btn btn-green" onclick="addIdea()">Idee opslaan</button>
+    <h2>Nieuw idee</h2>
+    <p class="muted">Ideeën ontstaan in het stappenplan, vanuit een echt probleem en de impact ervan.</p>
+    <button class="btn" onclick="openWizard()">+ Nieuw signaal / idee starten</button>
   </div>
   <div class="card">
     <h2>Ideeënbord</h2>
@@ -236,16 +242,8 @@ nav button.active .ico{transform:scale(1.14) translateY(-1px)}
 <section class="tab" id="tab-pitch">
   <div class="card">
     <h2>Pitch-hulp</h2>
-    <p class="muted">Geen klacht, maar: probleem → bewijs → voorstel → winst.</p>
-    <label>Probleem</label>
-    <textarea id="pitch-problem" placeholder="Bijv. klanten bellen steeds over een verkeerd verlofsaldo na een correctie"></textarea>
-    <label>Bewijs</label>
-    <textarea id="pitch-proof" placeholder="Bijv. deze maand 6 incidenten hierover, elk kostte ±20 minuten"></textarea>
-    <label>Voorstel</label>
-    <textarea id="pitch-proposal" placeholder="Bijv. een kenniskaart met stappenplan + standaardantwoord voor support"></textarea>
-    <label>Winst</label>
-    <textarea id="pitch-gain" placeholder="Bijv. minder herhaalincidenten en klanten helpen zichzelf sneller"></textarea>
-    <button class="btn" onclick="generatePitch()">Genereer 3 teksten</button>
+    <p class="muted">Geen klacht, maar: probleem → bewijs → voorstel → winst. Doorloop het stappenplan en je pitch staat hieronder klaar om te kopiëren.</p>
+    <button class="btn" onclick="openWizard()">+ Nieuw signaal / idee starten</button>
   </div>
   <div id="pitch-results"></div>
 </section>
@@ -264,6 +262,12 @@ nav button.active .ico{transform:scale(1.14) translateY(-1px)}
 </section>
 
 <section class="tab" id="tab-week">
+  <div class="card">
+    <h2>🎯 Focus van de week</h2>
+    <p class="muted">Eén ding dat je deze week wilt aankaarten, leren of laten zien.</p>
+    <input type="text" id="focus-input" placeholder="Bijv. kenniskaart voorstellen over verlofcorrecties">
+    <button class="btn btn-green" onclick="saveFocus()">Focus opslaan</button>
+  </div>
   <div class="card">
     <h2>Weekreflectie</h2>
     <p class="muted">10 minuten op vrijdag. Dit is je groei in woorden.</p>
@@ -288,9 +292,29 @@ nav button.active .ico{transform:scale(1.14) translateY(-1px)}
     <button class="btn btn-green" onclick="addWin()">Win opslaan</button>
     <div id="win-list" style="margin-top:14px"></div>
   </div>
+  <div class="card">
+    <h2>🤝 Delen met Maatje</h2>
+    <p class="muted">Exporteer je gegevens als JSON-bestand en stuur het naar Maatje, of kopieer een leesbaar weekoverzicht om in de chat te plakken. Importeren vervangt je huidige gegevens.</p>
+    <button class="btn" onclick="exportData()">⬇️ Exporteer gegevens</button>
+    <button class="btn btn-ghost" onclick="document.getElementById('import-file').click()">⬆️ Importeer gegevens</button>
+    <input type="file" id="import-file" accept=".json,application/json" style="display:none" onchange="importData(this)">
+    <button class="btn btn-green" onclick="copyWeekSummary()">📋 Kopieer weekoverzicht</button>
+    <div id="week-summary-fallback" style="display:none;margin-top:12px">
+      <label>Kopieer deze tekst handmatig:</label>
+      <textarea id="week-summary-text" readonly style="min-height:180px"></textarea>
+    </div>
+  </div>
 </section>
 
 </main>
+<div class="wizard" id="wizard" role="dialog" aria-modal="true" aria-label="Stappenplan">
+  <div class="wizard-sheet">
+    <div class="wiz-top"><span class="wiz-step-label" id="wiz-step-label">Stap 1 van 4</span>
+    <button class="wiz-close" onclick="closeWizard()" aria-label="Sluiten">✕</button></div>
+    <div class="wiz-progress"><i id="wiz-progress-bar" style="width:25%"></i></div>
+    <div class="wiz-body" id="wiz-body"></div>
+  </div>
+</div>
 <nav id="tabbar"></nav>
 <div class="toast" id="toast"></div>
 <script>
@@ -511,22 +535,24 @@ function saveFocus(){
 function ideaFromPattern(i){
   var p = (window._patterns||[])[i];
   if(!p) return;
-  switchTab("ideeen");
-  document.getElementById("idea-title").value = "Verbetering: " + p.label;
-  document.getElementById("idea-category").value = p.category || "";
-  document.getElementById("idea-manual").value = p.type==="trefwoord" ? p.count : 0;
-  toast("💡 Idee vooringevuld, pas aan en sla op");
+  openWizard({category:p.category || CATEGORIES[0], text:"Patroon: " + p.label + " komt " + p.count + "× voor", proposal:"Verbetering: " + p.label});
+  toast("🔁 Patroon vooringevuld in het stappenplan");
 }
 
 /* Signalen */
 function buildChips(){
-  document.getElementById("cat-chips").innerHTML = CATEGORIES.map(function(c){
-    return '<button class="chip'+(c===selectedCategory?" sel":"")+'" onclick="pickCategory(this,\''+esc(c).replace(/'/g,"\\'")+'\')">'+esc(c)+'</button>';
-  }).join("");
+  var chips = document.getElementById("cat-chips");
+  if(chips){
+    chips.innerHTML = CATEGORIES.map(function(c){
+      return '<button class="chip'+(c===selectedCategory?" sel":"")+'" onclick="pickCategory(this,\''+esc(c).replace(/'/g,"\'")+'\')">'+esc(c)+'</button>';
+    }).join("");
+  }
   var sel = document.getElementById("idea-category");
-  sel.innerHTML = '<option value="">Geen categorie</option>' + CATEGORIES.map(function(c){
-    return '<option value="'+esc(c)+'">'+esc(c)+'</option>';
-  }).join("");
+  if(sel){
+    sel.innerHTML = '<option value="">Geen categorie</option>' + CATEGORIES.map(function(c){
+      return '<option value="'+esc(c)+'">'+esc(c)+'</option>';
+    }).join("");
+  }
 }
 function pickCategory(el, cat){
   selectedCategory = cat;
@@ -534,10 +560,11 @@ function pickCategory(el, cat){
   el.classList.add("sel");
 }
 function addSignal(){
-  var text = document.getElementById("signal-text").value.trim();
+  var textEl = document.getElementById("signal-text"); if(!textEl){ openWizard(); return; }
+  var text = textEl.value.trim();
   if(!text){ toast("Typ eerst één zin"); return; }
   state.signals.unshift({id:uid(), category:selectedCategory, text:text, ts:Date.now()});
-  document.getElementById("signal-text").value = "";
+  textEl.value = "";
   save(); renderAll();
   var count = state.signals.filter(function(s){return s.category===selectedCategory;}).length;
   toast(count>=3 ? "🔁 Patroon: "+selectedCategory+" nu "+count+"× gelogd" : "📡 Signaal opgeslagen");
@@ -549,7 +576,7 @@ function deleteSignal(id){
 }
 function renderSignals(){
   var el = document.getElementById("signal-list");
-  if(!state.signals.length){ el.innerHTML = '<div class="empty">Nog geen signalen. Log je eerste observatie hierboven.</div>'; return; }
+  if(!state.signals.length){ el.innerHTML = '<div class="empty">Nog geen signalen. Start hierboven het stappenplan voor je eerste observatie.</div>'; return; }
   el.innerHTML = state.signals.map(function(s){
     return '<div class="item"><div class="row"><div>'+esc(s.text)+'</div>' +
       '<button class="del" onclick="deleteSignal(\''+s.id+'\')" aria-label="Verwijderen">✕</button></div>' +
@@ -563,6 +590,7 @@ function ideaEvidence(idea){
   return linked + (parseInt(idea.manual,10)||0);
 }
 function addIdea(){
+  if(!document.getElementById("idea-title")){ openWizard(); return; }
   var title = document.getElementById("idea-title").value.trim();
   if(!title){ toast("Geef je idee een titel"); return; }
   state.ideas.push({
@@ -615,13 +643,8 @@ function renderIdeas(){
 /* Pitch */
 function cap(s){ s = String(s||"").trim().replace(/\.$/,""); return s ? s.charAt(0).toUpperCase()+s.slice(1) : s; }
 function lowerFirst(s){ s = String(s||"").trim().replace(/\.$/,""); return s ? s.charAt(0).toLowerCase()+s.slice(1) : s; }
-function generatePitch(){
-  var p = {
-    problem: document.getElementById("pitch-problem").value.trim(),
-    proof: document.getElementById("pitch-proof").value.trim(),
-    proposal: document.getElementById("pitch-proposal").value.trim(),
-    gain: document.getElementById("pitch-gain").value.trim()
-  };
+function generatePitch(data, silent){
+  var p = data || state.pitch || {problem:"",proof:"",proposal:"",gain:""};
   if(!p.problem || !p.proposal){ toast("Vul minimaal probleem en voorstel in"); return; }
   state.pitch = p; save();
   var test = "Mag ik dit twee weken testen en daarna laten zien wat het oplevert?";
@@ -642,7 +665,7 @@ function generatePitch(){
     return '<div class="card"><h2>'+b[0]+'</h2><div class="pitch-out">'+esc(b[1])+'</div>' +
       '<button class="btn btn-ghost btn-small" onclick="copyPitch('+i+')">📋 Kopieer tekst</button></div>';
   }).join("");
-  toast("🎤 Pitch klaar"); dexSay("pitch");
+  if(!silent){ toast("🎤 Pitch klaar"); dexSay("pitch"); }
 }
 function copyPitch(i){
   var text = (window._pitchTexts||[])[i] || "";
@@ -658,10 +681,10 @@ function fallbackCopy(text){
   document.body.removeChild(ta);
 }
 function renderPitchFields(){
-  document.getElementById("pitch-problem").value = state.pitch.problem || "";
-  document.getElementById("pitch-proof").value = state.pitch.proof || "";
-  document.getElementById("pitch-proposal").value = state.pitch.proposal || "";
-  document.getElementById("pitch-gain").value = state.pitch.gain || "";
+  ["problem","proof","proposal","gain"].forEach(function(k){
+    var el = document.getElementById("pitch-"+k);
+    if(el) el.value = (state.pitch && state.pitch[k]) || "";
+  });
 }
 
 /* Groei */
@@ -820,7 +843,7 @@ function exportData(){
   var dateStr = now.getFullYear()+"-"+pad(now.getMonth()+1)+"-"+pad(now.getDate());
   var payload = {
     app: "werk-groei",
-    version: 3,
+    version: 5,
     exportedAt: now.toISOString(),
     data: state
   };
@@ -961,6 +984,160 @@ function copyWeekSummary(){
   }
 }
 
+
+/* Stappenplan (wizard): één ding per scherm, automatisch door */
+var wiz = null;
+function openWizard(prefill){
+  prefill = prefill || {};
+  wiz = {step:1, text:prefill.text||"", category:prefill.category||CATEGORIES[0],
+    impact:0, frequency:"", proof:"", proposal:prefill.proposal||"", effort:0, saved:false, pitchText:""};
+  document.getElementById("wizard").classList.add("open");
+  renderWizard(1);
+}
+function closeWizard(){
+  document.getElementById("wizard").classList.remove("open");
+  wiz = null;
+}
+function wizGo(step){
+  if(!wiz) return;
+  var dir = step >= wiz.step ? 1 : -1;
+  wiz.step = Math.min(4, Math.max(1, step));
+  renderWizard(dir);
+}
+function wizSync(){
+  if(!wiz) return;
+  var t = document.getElementById("wiz-text"); if(t) wiz.text = t.value;
+  var pr = document.getElementById("wiz-proof"); if(pr) wiz.proof = pr.value;
+  var pp = document.getElementById("wiz-proposal"); if(pp) wiz.proposal = pp.value;
+}
+function wizPickCategory(cat){
+  wizSync(); wiz.category = cat;
+  if(wiz.text.trim()) wizGo(2); else renderWizard(1);
+}
+function wizNext1(){
+  wizSync();
+  if(!wiz.text.trim()){ toast("Schrijf eerst in één zin wat er gebeurde"); return; }
+  wizGo(2);
+}
+function wizPickImpact(n){ wizSync(); wiz.impact = n; renderWizard(1); }
+function wizPickFrequency(f){
+  wizSync(); wiz.frequency = f;
+  if(wiz.impact) wizGo(3); else { renderWizard(1); toast("Kies nog even de impact hierboven"); }
+}
+function wizNext2(){
+  wizSync();
+  if(!wiz.impact){ toast("Tik een impact van 1 tot 5 aan"); return; }
+  wizGo(3);
+}
+function wizPickEffort(n){
+  wizSync(); wiz.effort = n;
+  wizGo(4);
+}
+function wizNext3(){ wizSync(); wizGo(4); }
+function wizPitch(){
+  var proof = [wiz.frequency ? "dit komt " + wiz.frequency + " voor" : "", wiz.proof.trim()].filter(Boolean).join(", ");
+  var gain = wiz.impact >= 4 ? "dit veel tijd en frustratie scheelt voor klanten en support" :
+             wiz.impact === 3 ? "dit merkbaar scheelt in herhaalwerk" : "dit een kleine maar fijne verbetering is";
+  return {problem:wiz.text.trim(), proof:proof, proposal:wiz.proposal.trim(), gain:gain};
+}
+function wizCopyPitch(){
+  var p = wizPitch();
+  var text = cap(p.problem) + (p.proof ? " ("+lowerFirst(p.proof)+")" : "") + ". Mijn voorstel: " + lowerFirst(p.proposal) +
+    ", zodat " + lowerFirst(p.gain) + ". Mag ik dit twee weken testen en daarna laten zien wat het oplevert?";
+  wiz.pitchText = text;
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){ toast("📋 Pitch gekopieerd"); }, function(){ fallbackCopy(text); });
+  } else fallbackCopy(text);
+}
+function wizSave(){
+  if(!wiz || wiz.saved) return;
+  wizSync();
+  state.signals.unshift({id:uid(), category:wiz.category, text:wiz.text.trim(), ts:Date.now()});
+  var hasIdea = !!wiz.proposal.trim();
+  if(hasIdea){
+    state.ideas.push({id:uid(), title:wiz.proposal.trim(), impact:wiz.impact||3, effort:wiz.effort||2,
+      category:wiz.category, manual:0, status:"Idee", ts:Date.now()});
+    state.pitch = wizPitch();
+  }
+  wiz.saved = true;
+  save(); renderAll();
+  if(hasIdea) generatePitch(state.pitch, true);
+  var count = state.signals.filter(function(s){return s.category===wiz.category;}).length;
+  wiz.patternCount = count;
+  renderWizard(1);
+  toast(count>=3 ? "🔁 Patroon: "+wiz.category+" nu "+count+"× gelogd" : "✅ Opgeslagen");
+  dexSay(count>=3 ? "pattern" : (hasIdea ? "idea" : "signal"));
+}
+function wizDone(){
+  closeWizard();
+  switchTab("dashboard");
+  toast("✅ Klaar, terug op je dashboard");
+}
+function renderWizard(dir){
+  if(!wiz) return;
+  document.documentElement.style.setProperty("--tab-dir", dir >= 0 ? "1" : "-1");
+  document.getElementById("wiz-step-label").textContent = "Stap " + wiz.step + " van 4";
+  document.getElementById("wiz-progress-bar").style.width = (wiz.step*25) + "%";
+  var body = document.getElementById("wiz-body");
+  var html = "";
+  if(wiz.step === 1){
+    html = '<h2>Wat gebeurde er?</h2><p class="sub">Eén zin is genoeg. Geen klantnamen, alleen het patroon. Kies daarna een categorie, dan ga je automatisch door.</p>' +
+      '<textarea id="wiz-text" placeholder="Bijv. derde klant deze week met fout in verlofsaldo na correctie">'+esc(wiz.text)+'</textarea>' +
+      '<label>Categorie (tik = automatisch verder)</label><div class="chips">' +
+      CATEGORIES.map(function(c){
+        return '<button class="chip'+(c===wiz.category?" sel":"")+'" onclick="wizPickCategory(\''+esc(c).replace(/'/g,"\\'")+'\')">'+esc(c)+'</button>';
+      }).join("") + '</div>' +
+      '<div class="wiz-actions"><button class="btn" onclick="wizNext1()">Volgende →</button></div>';
+  } else if(wiz.step === 2){
+    var impactLabels = ["klein","beetje","merkbaar","groot","enorm"];
+    html = '<h2>Hoe groot is de impact?</h2><p class="sub">Tik de impact aan en hoe vaak het voorkomt. Bij de tweede tik ga je automatisch door.</p>' +
+      '<label>Impact voor klant en support</label><div class="big-opts">' +
+      [1,2,3,4,5].map(function(n){
+        return '<button class="big-opt'+(wiz.impact===n?" sel":"")+'" onclick="wizPickImpact('+n+')">'+n+'<small>'+impactLabels[n-1]+'</small></button>';
+      }).join("") + '</div>' +
+      '<label>Hoe vaak komt dit voor?</label><div class="freq-opts">' +
+      ["één keer","een paar keer","wekelijks","bijna dagelijks"].map(function(f){
+        return '<button class="freq-opt'+(wiz.frequency===f?" sel":"")+'" onclick="wizPickFrequency(\''+f+'\')">'+f+'</button>';
+      }).join("") + '</div>' +
+      '<label>Bewijs in het kort (mag leeg)</label>' +
+      '<input type="text" id="wiz-proof" placeholder="Bijv. 6 incidenten deze maand, elk ±20 minuten" value="'+esc(wiz.proof)+'">' +
+      '<div class="wiz-actions"><button class="wiz-back" onclick="wizSync();wizGo(1)">← Terug</button>' +
+      '<button class="btn" onclick="wizNext2()">Volgende →</button></div>' +
+      '<button class="wiz-skip" onclick="wizSync();wiz.impact=wiz.impact||3;wizGo(3)">Overslaan</button>';
+  } else if(wiz.step === 3){
+    var effortLabels = ["klein","beetje","merkbaar","groot","enorm"];
+    html = '<h2>Wat kun jij ermee?</h2><p class="sub">Jouw voorstel of wat je hiervan leert. Tik daarna de moeite aan, dan ga je automatisch door. Geen idee nog? Sla over, het signaal telt ook.</p>' +
+      '<textarea id="wiz-proposal" placeholder="Bijv. kenniskaart: verlofsaldo corrigeren, met stappenplan voor support">'+esc(wiz.proposal)+'</textarea>' +
+      '<label>Hoeveel moeite kost dit idee?</label><div class="big-opts">' +
+      [1,2,3,4,5].map(function(n){
+        return '<button class="big-opt'+(wiz.effort===n?" sel":"")+'" onclick="wizPickEffort('+n+')">'+n+'<small>'+effortLabels[n-1]+'</small></button>';
+      }).join("") + '</div>' +
+      '<div class="wiz-actions"><button class="wiz-back" onclick="wizSync();wizGo(2)">← Terug</button>' +
+      '<button class="btn" onclick="wizNext3()">Volgende →</button></div>' +
+      '<button class="wiz-skip" onclick="wizSync();wiz.proposal=\'\';wizGo(4)">Nog geen idee, overslaan</button>';
+  } else {
+    var hasIdea = !!wiz.proposal.trim();
+    html = '<h2>' + (wiz.saved ? '✅ Klaar!' : 'Klopt dit zo?') + '</h2><p class="sub">' +
+      (wiz.saved ? 'Opgeslagen als signaal' + (hasIdea ? ' én idee. Je pitch staat ook klaar in de Pitch-tab.' : '.') +
+        (wiz.patternCount>=3 ? ' Let op: dit is nu een patroon ('+wiz.patternCount+'× in deze categorie), sterk bewijs om aan te kaarten.' : '')
+        : 'Controleer je stappenplan en sla op. Terug kan altijd.') + '</p>' +
+      '<div class="summary-row"><b>Probleem</b>'+esc(wiz.text)+'<div class="muted">'+esc(wiz.category)+'</div></div>' +
+      '<div class="summary-row"><b>Impact</b>'+(wiz.impact||3)+'/5'+(wiz.frequency ? ' · komt '+esc(wiz.frequency)+' voor' : '')+(wiz.proof.trim() ? '<div class="muted">'+esc(wiz.proof)+'</div>' : '')+'</div>' +
+      (hasIdea ? '<div class="summary-row"><b>Jouw idee</b>'+esc(wiz.proposal)+'<div class="muted">moeite '+(wiz.effort||2)+'/5 · score '+(((wiz.impact||3)/(wiz.effort||2)).toFixed(1).replace(".",","))+'</div></div>'
+               : '<div class="summary-row"><b>Jouw idee</b><span class="muted">Nog geen idee, alleen het signaal wordt opgeslagen.</span></div>') +
+      (hasIdea ? '<button class="btn btn-ghost" onclick="wizCopyPitch()">📋 Kopieer pitch-tekst</button>' : '') +
+      (wiz.saved
+        ? '<div class="wiz-actions"><button class="btn" onclick="wizDone()">Terug naar dashboard</button></div>'
+        : '<div class="wiz-actions"><button class="wiz-back" onclick="wizGo(3)">← Terug</button>' +
+          '<button class="btn" onclick="wizSave()">Opslaan ✓</button></div>');
+  }
+  body.innerHTML = html;
+  body.classList.remove("wiz-body"); void body.offsetWidth; body.classList.add("wiz-body");
+  var sheet = document.querySelector(".wizard-sheet");
+  if(sheet) sheet.scrollTop = 0;
+  window.scrollTo(0,0);
+}
+
 function renderAll(){
   renderDashboard(); renderSignals(); renderIdeas(); renderSkills(); renderReflections(); renderWins();
 }
@@ -969,6 +1146,7 @@ buildNav();
 buildChips();
 renderPitchFields();
 renderAll();
+if(state.pitch && state.pitch.problem && state.pitch.proposal) generatePitch(state.pitch, true);
 switchTab("dashboard");
 
 /* ---------- Dex easter egg (niet verbonden, puur voor de leuk) ---------- */
